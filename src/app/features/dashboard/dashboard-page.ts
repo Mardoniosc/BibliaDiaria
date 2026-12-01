@@ -12,7 +12,8 @@ import {
 import { SharingService } from '../../core/services/sharing.service';
 import { CLOCK } from '../../core/utils/clock';
 import { greetingFor, longDatePtBr } from '../../core/utils/date-local';
-import { formatRef, formatVerseRange, passageShareText } from '../../core/utils/passage-format';
+import { formatRef, formatVerseRange, passageShareText, refToSlug } from '../../core/utils/passage-format';
+import type { PassageRef } from '../../core/models/passage-ref.model';
 import { ContinueReading } from '../../shared/components/continue-reading';
 import { GatePending } from '../../shared/components/gate-pending';
 import { AppIcon } from '../../shared/components/icon';
@@ -56,7 +57,16 @@ const EXCERPT_MAX = 320;
           <app-icon name="book-open" [size]="18" />
           {{ daily.value() ? 'Ler passagem' : 'Começar leitura' }}
         </a>
-        @if (daily.value()) {
+        @if (daily.value(); as d) {
+          <a
+            routerLink="/imagem"
+            [queryParams]="{ p: slug(d.ref), origem: 'diaria' }"
+            class="btn border border-white/40 text-white hover:bg-white/10"
+            data-testid="daily-create-image"
+          >
+            <app-icon name="image" [size]="18" />
+            Criar imagem
+          </a>
           <button type="button" class="btn border border-white/40 text-white hover:bg-white/10" (click)="shareDaily()">
             <app-icon name="share-2" [size]="18" />
             Compartilhar
@@ -156,6 +166,10 @@ export class DashboardPage {
     params: () => ({ v: this.history.changes() }),
     loader: () => this.history.list(3),
   });
+
+  protected slug(ref: PassageRef): string {
+    return refToSlug(ref);
+  }
 
   protected label(r: ReadingHistoryRecord): string {
     return formatRef(r);

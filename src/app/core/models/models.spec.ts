@@ -55,4 +55,30 @@ describe('sanitizeSettings', () => {
     expect(s.imagePreferences.align).toBe('center');
     expect(s.imagePreferences.signature).toBe('');
   });
+
+  it('aceita apenas fundos, fontes e opções conhecidos; normaliza a assinatura', () => {
+    const s = sanitizeSettings({
+      imagePreferences: {
+        background: 'landscape-sea',
+        font: 'comic-sans',
+        textColor: 'gold',
+        textScale: 'xl',
+        emblem: 'bible',
+        frame: true,
+        texture: 'sim',
+        signature: '  @maria   e   família  ',
+      },
+    });
+    expect(s.imagePreferences).toMatchObject({
+      background: 'landscape-sea',
+      font: 'cormorant',
+      textColor: 'gold',
+      textScale: 'md',
+      emblem: 'bible',
+      frame: true,
+      texture: true,
+      signature: '@maria e família',
+    });
+    expect(sanitizeSettings({ imagePreferences: { signature: 'y'.repeat(70) } }).imagePreferences.signature).toHaveLength(40);
+  });
 });

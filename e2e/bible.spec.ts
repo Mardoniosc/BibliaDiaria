@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { waitForAppShellCached, waitForBibleReady } from './helpers';
+import { downloadPng, pngSize, waitForAppShellCached, waitForBibleReady } from './helpers';
 
 test.describe('Motor bíblico (G3)', () => {
   test('instala a Bíblia completa e confirma o uso offline', async ({ page }) => {
@@ -157,6 +157,12 @@ test.describe('Offline após fechar o navegador (roteiro obrigatório)', () => {
       await expect(page.getByTestId('stat-readings')).toHaveText('3');
       await expect(page.getByTestId('history-day')).toContainText('João 3:16');
       await expect(page.getByTestId('history-day')).toContainText('Aleatória');
+
+      // 10. Cria e baixa uma imagem com versículo, sem internet.
+      await page.goto('/imagem?p=jo.3.16');
+      await expect(page.getByTestId('image-ref')).toHaveText('João 3:16');
+      const { buf } = await downloadPng(page);
+      expect(pngSize(buf)).toEqual({ width: 1080, height: 1920 });
       await page.goto('/offline');
       await expect(page.getByRole('heading', { name: 'Aplicativo pronto para uso offline!' })).toBeVisible();
       await context.close();

@@ -22,7 +22,7 @@ import { BibleReaderService } from '../../core/services/bible-reader.service';
 import { ReadingHistoryService } from '../../core/services/reading-history.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { SharingService } from '../../core/services/sharing.service';
-import { formatRef, parseVerseRange, passageShareText } from '../../core/utils/passage-format';
+import { formatRef, parseVerseRange, passageShareText, refToSlug } from '../../core/utils/passage-format';
 import { InstallProgress } from '../../shared/components/install-progress';
 import { AppIcon } from '../../shared/components/icon';
 
@@ -124,6 +124,9 @@ import { AppIcon } from '../../shared/components/icon';
             <button type="button" class="icon-btn" aria-label="Compartilhar" (click)="share()">
               <app-icon name="share-2" [size]="20" />
             </button>
+            <a routerLink="/imagem" [queryParams]="{ p: slug(ref) }" class="icon-btn" aria-label="Criar imagem" data-testid="selection-image">
+              <app-icon name="image" [size]="20" />
+            </a>
             <button type="button" class="icon-btn" aria-label="Limpar seleção" (click)="clearSelection()">
               <app-icon name="x" [size]="20" />
             </button>
@@ -214,6 +217,10 @@ export class BibleReaderPage implements OnDestroy {
 
   protected label(ref: { bookId: string; chapter: number; verseStart?: number; verseEnd?: number }): string {
     return formatRef(ref);
+  }
+
+  protected slug(ref: { bookId: string; chapter: number; verseStart?: number; verseEnd?: number }): string {
+    return refToSlug(ref);
   }
 
   protected isSelected(verse: number): boolean {

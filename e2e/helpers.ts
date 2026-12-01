@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 /** Abre a tela de instalação e aguarda "Aplicativo pronto para uso offline!". */
 export async function waitForBibleReady(page: Page): Promise<void> {
@@ -52,4 +53,17 @@ export async function waitForAppShellCached(page: Page): Promise<number> {
     )
     .toBeGreaterThan(0);
   return cached;
+}
+
+/** Lê largura e altura do cabeçalho IHDR de um PNG. */
+export function pngSize(buf: Buffer): { width: number; height: number } {
+  expect(buf.subarray(1, 4).toString('ascii')).toBe('PNG');
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+/** Baixa a imagem atual e retorna o PNG. */
+export async function downloadPng(page: Page, button = 'download'): Promise<{ buf: Buffer; name: string }> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId(button).click()]);
+  const path = await download.path();
+  return { buf: readFileSync(path), name: download.suggestedFilename() };
 }

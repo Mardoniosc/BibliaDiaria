@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import type { BibleVerseRecord } from '../../core/models/bible-verse.model';
 import type { PassageRef } from '../../core/models/passage-ref.model';
 import { SharingService } from '../../core/services/sharing.service';
-import { formatVerseRange, passageShareText } from '../../core/utils/passage-format';
+import { formatVerseRange, passageShareText, refToSlug } from '../../core/utils/passage-format';
 import { AppIcon } from './icon';
 
 /**
@@ -25,6 +25,10 @@ import { AppIcon } from './icon';
       >
         <app-icon name="book-open" [size]="18" />
         Ler no capítulo
+      </a>
+      <a [routerLink]="'/imagem'" [queryParams]="imageParams()" class="btn-secondary" data-testid="create-image">
+        <app-icon name="image" [size]="18" />
+        Criar imagem
       </a>
       <button type="button" class="btn-ghost" (click)="copy()">
         <app-icon name="copy" [size]="18" />
@@ -56,6 +60,8 @@ export class PassageActions {
       origem: this.origin() ?? null,
     };
   });
+
+  protected readonly imageParams = computed(() => ({ p: refToSlug(this.passage()), origem: this.origin() ?? null }));
 
   private text(): string {
     return passageShareText(this.passage(), this.verses());

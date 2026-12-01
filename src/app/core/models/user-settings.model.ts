@@ -1,17 +1,41 @@
+import {
+  IMAGE_BACKGROUNDS,
+  IMAGE_FONTS,
+  IMAGE_FORMATS,
+  type ImageAlign,
+  type ImageEmblem,
+  type ImageFormatId,
+  TEXT_COLORS,
+  TEXT_SCALES,
+  type TextScale,
+} from '../image/image-templates';
+
 export type AppTheme = 'light' | 'dark' | 'sepia';
 
 export const APP_THEMES: readonly AppTheme[] = ['light', 'dark', 'sepia'];
 
-/** Preferências do gerador de imagens (detalhadas no G5). */
+/** Preferências do gerador de imagens (a última escolha é lembrada). */
 export interface ImagePreferences {
-  readonly format: 'story' | 'feed' | 'status' | 'landscape';
+  readonly format: ImageFormatId;
   readonly background: string;
   readonly font: string;
-  readonly align: 'left' | 'center' | 'right';
+  readonly align: ImageAlign;
+  /** Id de TEXT_COLORS ('auto' = cor do fundo). */
+  readonly textColor: string;
+  readonly textScale: TextScale;
+  readonly emblem: ImageEmblem;
+  readonly frame: boolean;
+  readonly light: boolean;
+  readonly texture: boolean;
+  readonly divider: boolean;
+  readonly showTranslation: boolean;
   readonly showAppName: boolean;
   readonly showDate: boolean;
   readonly signature: string;
 }
+
+/** Tamanho máximo da assinatura personalizada. */
+export const SIGNATURE_MAX = 40;
 
 /** Configurações do usuário (tabela `settings`, registro único `id = 'user'`). */
 export interface UserSettings {
@@ -35,6 +59,14 @@ export const DEFAULT_IMAGE_PREFERENCES: ImagePreferences = {
   background: 'gradient-blue',
   font: 'cormorant',
   align: 'center',
+  textColor: 'auto',
+  textScale: 'md',
+  emblem: 'cross',
+  frame: false,
+  light: true,
+  texture: true,
+  divider: true,
+  showTranslation: true,
   showAppName: true,
   showDate: false,
   signature: '',
@@ -58,25 +90,34 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
 function sanitizeImagePreferences(input: unknown): ImagePreferences {
   const raw = isRecord(input) ? input : {};
   const d = DEFAULT_IMAGE_PREFERENCES;
-  const formats: ImagePreferences['format'][] = ['story', 'feed', 'status', 'landscape'];
-  const aligns: ImagePreferences['align'][] = ['left', 'center', 'right'];
-  const str = (v: unknown, fallback: string, max = 60) =>
-    typeof v === 'string' && v.length <= max ? v : fallback;
+  const bool = (key: keyof ImagePreferences) => (typeof raw[key] === 'boolean' ? (raw[key] as boolean) : (d[key] as boolean));
+  const signature =
+    typeof raw['signature'] === 'string' && raw['signature'].length <= SIGNATURE_MAX * 2
+      ? raw['signature'].replace(/\s+/g, ' ').trim().slice(0, SIGNATURE_MAX)
+      : d.signature;
   return {
-    format: formats.includes(raw['format'] as ImagePreferences['format'])
-      ? (raw['format'] as ImagePreferences['format'])
-      : d.format,
-    background: str(raw['background'], d.background),
-    font: str(raw['font'], d.font),
-    align: aligns.includes(raw['align'] as ImagePreferences['align'])
-      ? (raw['align'] as ImagePreferences['align'])
-      : d.align,
-    showAppName: typeof raw['showAppName'] === 'boolean' ? raw['showAppName'] : d.showAppName,
-    showDate: typeof raw['showDate'] === 'boolean' ? raw['showDate'] : d.showDate,
-    signature: str(raw['signature'], d.signature, 80),
+    format: oneOf(raw['format'], IMAGE_FORMATS.map((f) => f.id), d.format),
+    background: oneOf(raw['background'], IMAGE_BACKGROUNDS.map((b) => b.id), d.background),
+    font: oneOf(raw['font'], IMAGE_FONTS.map((f) => f.id), d.font),
+    align: oneOf<ImageAlign>(raw['align'], ['left', 'center', 'right'], d.align),
+    textColor: oneOf(raw['textColor'], TEXT_COLORS.map((c) => c.id), d.textColor),
+    textScale: oneOf(raw['textScale'], TEXT_SCALES.map((t) => t.id), d.textScale),
+    emblem: oneOf<ImageEmblem>(raw['emblem'], ['none', 'cross', 'bible'], d.emblem),
+    frame: bool('frame'),
+    light: bool('light'),
+    texture: bool('texture'),
+    divider: bool('divider'),
+    showTranslation: bool('showTranslation'),
+    showAppName: bool('showAppName'),
+    showDate: bool('showDate'),
+    signature,
   };
 }
 

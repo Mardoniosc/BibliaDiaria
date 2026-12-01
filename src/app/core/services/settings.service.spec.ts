@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb, disposeTestDb, testProviders } from '../../../testing/test-providers';
 import type { AppDb } from '../db/app-db';
 import { SettingsService } from './settings.service';
+import type { UserSettings } from '../models/user-settings.model';
 
 describe('SettingsService', () => {
   let db: AppDb;
@@ -53,7 +54,8 @@ describe('SettingsService', () => {
     expect(service.lineHeight()).toBe(2.2);
   });
 
-  it('carrega as configurações salvas ao iniciar', async () => {
+  it('carrega as configurações salvas ao iniciar (inclusive no formato anterior ao G5)', async () => {
+    // Registro gravado antes do G5: sem as novas opções do gerador de imagens.
     await db.settings.put({
       id: 'user',
       theme: 'dark',
@@ -70,11 +72,17 @@ describe('SettingsService', () => {
         showDate: true,
         signature: 'Maria',
       },
-    });
+    } as unknown as UserSettings);
     const service = TestBed.inject(SettingsService);
     await service.ready;
     expect(service.theme()).toBe('dark');
     expect(service.settings().notificationTime).toBe('06:30');
-    expect(service.settings().imagePreferences.signature).toBe('Maria');
+    expect(service.settings().imagePreferences).toMatchObject({
+      signature: 'Maria',
+      background: 'gradient-gold',
+      textScale: 'md',
+      emblem: 'cross',
+      showTranslation: true,
+    });
   });
 });
