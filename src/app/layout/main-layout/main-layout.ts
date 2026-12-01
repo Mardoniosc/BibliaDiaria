@@ -1,5 +1,5 @@
-import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
@@ -54,6 +54,28 @@ export class MainLayout {
       (this.install.status() === 'installing' || this.install.status() === 'error') &&
       !this.url().startsWith('/offline'),
   );
+
+  private readonly injector = inject(Injector);
+  private lastPath: string | null = null;
+
+  constructor() {
+    // Acessibilidade em SPA: ao trocar de tela, o foco vai para o conteúdo
+    // principal (leitores de tela anunciam a nova página). Mudanças só nos
+    // parâmetros da URL (busca, sorteio) não movem o foco.
+    inject(Router)
+      .events.pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((e) => {
+        const path = e.urlAfterRedirects.split(/[?#]/)[0];
+        const changed = this.lastPath !== null && path !== this.lastPath;
+        this.lastPath = path;
+        if (changed) {
+          afterNextRender(() => this.main().nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+        }
+      });
+  }
 
   protected focusMain(): void {
     this.main().nativeElement.focus();

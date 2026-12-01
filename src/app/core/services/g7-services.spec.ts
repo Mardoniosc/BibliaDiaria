@@ -41,6 +41,25 @@ describe('OfflineService: atualizações do app', () => {
     expect(await offline.checkForUpdate()).toBe(true);
   });
 
+  it('confere o app shell no cache também quando publicado numa subpasta (base href)', async () => {
+    const base = document.createElement('base');
+    base.href = '/biblia-diaria/';
+    document.head.prepend(base);
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      assetGroups: [{ installMode: 'prefetch', urls: ['/biblia-diaria/main.js', '/biblia-diaria/index.html'] }, { installMode: 'lazy', urls: ['/biblia-diaria/x.png'] }],
+    }))));
+    vi.stubGlobal('caches', { match: vi.fn(async (url: string) => (asked.push(url), url.endsWith('/biblia-diaria/main.js') ? new Response('') : undefined)) });
+    try {
+      const result = await TestBed.inject(OfflineService).checkAppShellCached();
+      expect(result).toEqual({ cached: 1, total: 2 });
+      expect(asked).toEqual([new URL('/biblia-diaria/main.js', location.href).href, new URL('/biblia-diaria/index.html', location.href).href]);
+    } finally {
+      base.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('estado irrecuperável também oferece recarregar', () => {
     const offline = TestBed.inject(OfflineService);
     unrecoverable.next({ type: 'UNRECOVERABLE_STATE', reason: 'arquivos removidos' });

@@ -8,14 +8,15 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --watch=false",
-    "e2e": "npm run build && playwright test",
+    "e2e": "npm run build && playwright test --grep-invert @perf",
     "e2e:only": "playwright test",
     "serve:dist": "node tools/serve-dist.mjs",
     "icons": "node tools/icons/generate-icons.mjs",
     "bible:build": "node tools/bible/build-bible.ts",
     "prebuild": "npm run bible:build",
     "prestart": "npm run bible:build",
-    "test:tools": "vitest run --config tools/vitest.config.ts"
+    "test:tools": "vitest run --config tools/vitest.config.ts",
+    "e2e:perf": "npm run build && playwright test --grep @perf --workers=1"
   },
   "private": true,
   "packageManager": "npm@11.20.0",

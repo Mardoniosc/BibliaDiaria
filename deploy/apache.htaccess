@@ -1,0 +1,47 @@
+# Apache — copie como ".htaccess" para a pasta publicada (junto do index.html).
+# Requer mod_rewrite, mod_headers e mod_deflate (ou mod_brotli).
+
+AddType application/manifest+json .webmanifest
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # HTTPS obrigatório (Service Worker só funciona em HTTPS).
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # SPA: rotas sem arquivo abrem o index.html.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json application/manifest+json image/svg+xml text/plain
+</IfModule>
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/css application/javascript application/json application/manifest+json image/svg+xml text/plain
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+
+  # Nomes com hash: cache longo.
+  <FilesMatch "\.(js|css|woff2?)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # Revalidar sempre (vem depois para ter prioridade sobre a regra acima).
+  <FilesMatch "^(index\.html|ngsw\.json|ngsw-worker\.js|sw\.js|reminder-sw\.js|safety-worker\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# Dados da Bíblia: livros com hash (cache longo) e manifesto (revalidar).
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} =~ m#^/bible/v1/books/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  <If "%{REQUEST_URI} == '/bible/v1/manifest.json'">
+    Header set Cache-Control "no-cache"
+  </If>
+</IfModule>

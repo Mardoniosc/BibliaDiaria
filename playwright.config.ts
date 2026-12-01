@@ -13,6 +13,9 @@ export default defineConfig({
   retries: process.env['CI'] ? 1 : 0,
   // Vários testes instalam a Bíblia completa (≈4,6 MB) em contexto novo.
   timeout: 90_000,
+  // Sob carga (muitos testes em paralelo instalando a Bíblia), reabrir o navegador
+  // offline e iniciar o Service Worker pode passar de 5 s.
+  expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
     baseURL: `http://localhost:${PORT}`,

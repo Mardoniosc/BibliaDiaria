@@ -7,6 +7,7 @@
  * - Serve dist/biblia-diaria/browser
  * - Fallback de SPA: rotas sem extensão retornam index.html
  * - Cabeçalhos de cache equivalentes aos recomendados para produção
+ * - Compressão brotli/gzip dos arquivos de texto (como qualquer hospedagem de produção)
  *
  * Apenas para os testes E2E (variável E2E_HOOKS=1): requisições com o cookie
  * "bd-e2e-release=<nome>" recebem uma "nova versão" do app — index.html com
@@ -18,6 +19,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
+import { createBrotliCompress, createGzip, constants as zlib } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../dist/biblia-diaria/browser', import.meta.url)));
@@ -38,7 +40,18 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const NO_CACHE = new Set(['/index.html', '/ngsw.json', '/ngsw-worker.js', '/sw.js', '/reminder-sw.js', '/safety-worker.js', '/manifest.webmanifest']);
+/** Tipos que valem a pena comprimir (imagens e fontes woff2 já são comprimidas). */
+const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.svg', '.txt']);
+
+function encoder(req, ext) {
+  if (!COMPRESSIBLE.has(ext)) return null;
+  const accept = String(req.headers['accept-encoding'] ?? '');
+  if (/\bbr\b/.test(accept)) return { name: 'br', stream: () => createBrotliCompress({ params: { [zlib.BROTLI_PARAM_QUALITY]: 5 } }) };
+  if (/\bgzip\b/.test(accept)) return { name: 'gzip', stream: () => createGzip({ level: 6 }) };
+  return null;
+}
+
+const NO_CACHE = new Set(['/index.html', '/ngsw.json', '/ngsw-worker.js', '/sw.js', '/reminder-sw.js', '/safety-worker.js', '/manifest.webmanifest', '/bible/v1/manifest.json']);
 
 const E2E_HOOKS = process.env.E2E_HOOKS === '1';
 
@@ -88,16 +101,23 @@ createServer((req, res) => {
   };
   const release = e2eRelease(req);
   if (release && (pathname === '/index.html' || pathname === '/ngsw.json')) {
-    res.writeHead(200, { ...headers, 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { ...headers, 'Cache-Control': 'no-cache', 'Content-Encoding': 'identity' });
     res.end(pathname === '/index.html' ? releasedIndex(release) : releasedManifest(release));
     return;
+  }
+  const enc = encoder(req, extname(file));
+  if (enc) {
+    headers['Content-Encoding'] = enc.name;
+    headers['Vary'] = 'Accept-Encoding';
   }
   res.writeHead(200, headers);
   if (req.method === 'HEAD') {
     res.end();
     return;
   }
-  createReadStream(file).pipe(res);
+  const body = createReadStream(file);
+  if (enc) body.pipe(enc.stream()).pipe(res);
+  else body.pipe(res);
 }).listen(port, () => {
   console.log(`Bíblia Diária (produção) em http://localhost:${port}`);
 });

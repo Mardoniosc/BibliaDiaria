@@ -1,0 +1,96 @@
+# Guia de build e publicação
+
+O Bíblia Diária é um site **estático**: não tem servidor de aplicação nem banco de dados remoto. Basta publicar a pasta gerada pelo build em qualquer hospedagem estática com **HTTPS**, porque o Service Worker e o modo offline exigem HTTPS (ou `localhost`).
+
+> ## ⚠️ Antes de publicar: direitos autorais
+>
+> O texto bíblico é a tradução do **Pe. Manuel de Matos Soares** (1956), obtida do repositório [Dancrf/biblia-db](https://github.com/Dancrf/biblia-db), que **não declara licença**.
+>
+> Pela lei brasileira (Lei 9.610/98, art. 41), a obra entra em **domínio público em 1º de janeiro de 2028**, 70 anos após a morte do tradutor em 1957.
+>
+> * **Até 2027:** uso pessoal ou privado, ou testes internos.
+> * **Para publicar antes de 2028:** obtenha autorização do detentor dos direitos ou troque a tradução por uma de licença aberta. O pipeline em `tools/bible/` aceita outra fonte com o mesmo formato.
+>
+> Detalhes em [G1-analise-e-arquitetura.md](G1-analise-e-arquitetura.md).
+
+## 1. Build de produção
+
+Requisitos: Node.js 22.22+, 24.15+ ou 26+ e npm 11+.
+
+```bash
+npm ci
+npm run test:tools   # confere os dados bíblicos e a programação diária
+npm run test:ci      # testes unitários e de integração
+npm run build        # gera os dados bíblicos (prebuild) e o app
+```
+
+Saída: **`dist/biblia-diaria/browser/`**, com cerca de 6,7 MB. É essa pasta que deve ser publicada.
+
+| Conteúdo | Tamanho | Com compressão |
+|---|---|---|
+| JavaScript inicial | 420 KB | ~130 KB (brotli) |
+| Dados bíblicos (73 livros, `bible/v1/`) | 4,6 MB | **~1,6 MB** (gzip ou brotli) |
+| Fontes e ícones | ~1 MB | já comprimidos (woff2/png) |
+
+Para conferir o build localmente, com Service Worker, compressão e os mesmos cabeçalhos de produção:
+
+```bash
+npm run serve:dist   # http://localhost:4300
+npm run e2e          # build + testes E2E (Playwright) contra esse servidor
+```
+
+### Publicação numa subpasta (ex.: GitHub Pages)
+
+Use o base href da subpasta. O app, as rotas, os dados e o Service Worker funcionam nela; isso foi validado no G8, inclusive offline:
+
+```bash
+npx ng build --base-href /nome-da-subpasta/
+```
+
+> No **Git Bash do Windows**, use `MSYS_NO_PATHCONV=1 npx ng build --base-href /nome-da-subpasta/`. Sem isso, o Git Bash converte `/nome-da-subpasta/` num caminho do Windows.
+
+## 2. O que a hospedagem precisa fazer
+
+1. **HTTPS.**
+2. **Fallback de SPA:** rotas como `/biblia/jo/3` precisam devolver o `index.html`, para que um link aberto direto funcione.
+3. **Compressão gzip ou brotli** para `.js`, `.css`, `.json`, `.webmanifest` e `.svg`. Ela reduz o download dos dados bíblicos de 4,6 MB para cerca de 1,6 MB.
+4. **Cabeçalhos de cache:**
+
+| Arquivos | `Cache-Control` | Por quê |
+|---|---|---|
+| `index.html`, `ngsw.json`, `ngsw-worker.js`, `sw.js`, `reminder-sw.js`, `safety-worker.js`, `manifest.webmanifest`, **`bible/v1/manifest.json`** | `no-cache` | Precisam ser revalidados para que atualizações do app e dos dados cheguem aos usuários |
+| `*.js`, `*.css` (nomes com hash), `media/*`, `bible/v1/books/*` (nomes com hash) | `public, max-age=31536000, immutable` | O conteúdo nunca muda sob o mesmo nome |
+
+5. **Recomendados:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` e `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+
+O app não usa cookies, rastreamento, CDN nem APIs externas. Todos os dados pessoais ficam no aparelho do usuário.
+
+## 3. Arquivos prontos (pasta `deploy/`)
+
+| Hospedagem | Arquivo | Como usar |
+|---|---|---|
+| **Netlify** | `deploy/netlify.toml` | Copie para a raiz do repositório como `netlify.toml`. O Netlify roda o build e publica com fallback, cabeçalhos e compressão automática. |
+| **Vercel** | `deploy/vercel.json` | Copie para a raiz como `vercel.json` e importe o repositório na Vercel. A compressão é automática. |
+| **GitHub Pages** | `deploy/github-pages.yml` | Copie para `.github/workflows/deploy-pages.yml`. Em *Settings → Pages*, escolha *GitHub Actions*. O workflow roda os testes, compila com o base href do repositório e cria o `404.html` para as rotas da SPA. *Limitação:* o Pages não aceita cabeçalhos próprios (cache de 10 min), então uma atualização pode levar até cerca de 10 minutos para ser notada. A compressão gzip é automática. |
+| **Nginx** | `deploy/nginx.conf` | Bloco `server` completo: HTTPS, compressão, cabeçalhos, fallback e redirecionamento de HTTP para HTTPS. |
+| **Apache** | `deploy/apache.htaccess` | Copie como `.htaccess` para a pasta publicada. Requer `mod_rewrite`, `mod_headers` e `mod_deflate`/`mod_brotli`. |
+| **Outras** (Cloudflare Pages, Firebase Hosting, S3+CloudFront…) | — | Reproduza as regras da seção 2: fallback para `index.html`, os dois grupos de cache e a compressão. |
+
+## 4. Depois de publicar: checklist
+
+1. Abra o site em HTTPS e vá em **Ajustes → Uso offline → Ver status**. A tela deve chegar a **"Aplicativo pronto para uso offline!"**, com os três itens verificados: Bíblia, app e busca.
+2. Nas DevTools (Rede), confira que `bible/v1/books/*.json` vêm com `content-encoding: br` ou `gzip`, e que `ngsw.json` vem com `cache-control: no-cache`.
+3. Ative o modo avião, feche o navegador, reabra o site e leia, busque, sorteie, gere uma imagem e anote.
+4. **Para publicar uma nova versão:** rode o build e publique de novo. Quem já usa o app vê o botão **"Atualizar app"** na próxima abertura (ou em até 6 horas). Se os dados bíblicos mudarem (nova `dataVersion`), o app baixa a nova versão sozinho e preserva favoritos, histórico e anotações.
+
+## 5. Medir com o Lighthouse (opcional)
+
+O Lighthouse não faz parte das dependências do projeto. Para auditar um build local:
+
+```bash
+npm run serve:dist
+npx lighthouse http://localhost:4300 --view --preset=desktop
+npx lighthouse http://localhost:4300 --view   # perfil móvel
+```
+
+A auditoria de desempenho automatizada do projeto (`e2e/perf.spec.ts`) mede FCP/LCP, o JavaScript transferido, as tarefas longas e os tempos de busca e leitura. Os resultados estão no [relatório do G8](G8-relatorio.md).

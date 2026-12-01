@@ -1,0 +1,75 @@
+# Netlify — copie este arquivo para a raiz do repositório (netlify.toml).
+# Antes de publicar, leia a seção de direitos autorais em docs/guia-publicacao.md.
+
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist/biblia-diaria/browser"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# SPA: rotas do app (ex.: /biblia/jo/3) abrem o index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Arquivos que precisam ser revalidados a cada acesso (atualizações do app e dos dados).
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/ngsw.json"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/ngsw-worker.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/reminder-sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/safety-worker.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/bible/v1/manifest.json"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Arquivos com hash no nome: cache "eterno".
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/media/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/bible/v1/books/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Segurança e privacidade (todas as rotas).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"

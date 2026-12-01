@@ -78,7 +78,9 @@ export class OfflineService {
       const urls = manifest.assetGroups.filter((g) => g.installMode === 'prefetch').flatMap((g) => g.urls);
       let cached = 0;
       for (const url of urls) {
-        if (await caches.match(new URL(url.replace(/^\//, ''), document.baseURI).href)) cached++;
+        // As URLs do ngsw.json já incluem o base href (ex.: "/biblia-diaria/main.js"
+        // quando publicado numa subpasta): resolvem-se a partir da origem.
+        if (await caches.match(new URL(url, document.baseURI).href)) cached++;
       }
       return { cached, total: urls.length };
     } catch {
