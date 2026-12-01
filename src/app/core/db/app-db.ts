@@ -1,4 +1,4 @@
-import { InjectionToken } from '@angular/core';
+// Sem dependências do Angular: este módulo também é usado no Web Worker de instalação.
 import Dexie, { type EntityTable, type Table } from 'dexie';
 
 import type { AnnotationRecord } from '../models/annotation.model';
@@ -40,9 +40,3 @@ export class AppDb extends Dexie {
     applySchemaVersions(this);
   }
 }
-
-/** Instância única do banco, injetável (substituível em testes). */
-export const APP_DB = new InjectionToken<AppDb>('APP_DB', {
-  providedIn: 'root',
-  factory: () => new AppDb(),
-});

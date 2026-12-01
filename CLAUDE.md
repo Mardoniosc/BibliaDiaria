@@ -3,6 +3,9 @@
 - UI, rotas e documentação em português do Brasil; texto bíblico exibido exatamente como na fonte (após o pipeline de sanitização).
 - Nunca inventar texto ou referências bíblicas; nunca renumerar versículos (a numeração tem lacunas — veja docs/G1-analise-e-arquitetura.md).
 - PrimeNG NÃO é usado (licença comercial desde 21.1). Use Angular CDK + Tailwind.
+- Ícones: `<app-icon name="kebab-name" />` com dados do pacote `lucide` registrados em `src/app/shared/icons.ts` (não usar `@lucide/angular`: infla o bundle inicial).
+- Dados bíblicos: nunca editar `data-source/`; correções vão em `tools/bible/errata.json` ou `sanitize.ts`. Rodar `npm run test:tools` após mudar.
+- `app-db.ts` não pode importar Angular (é usado no Web Worker); o token DI fica em `app-db.token.ts`.
 - Tokens de cor semânticos do Tailwind: `canvas`, `surface`, `surface-2`, `ink`, `muted`, `line`, `brand`, `accent`, `accent-ink`.
 - IndexedDB via `APP_DB` (Dexie). Mudanças de esquema: nova entrada em `core/db/migrations.ts` + teste.
 - Testes: `npm run test:ci` (Vitest) e `npm run e2e` (Playwright no build de produção). Rodar ambos ao fim de cada gate.

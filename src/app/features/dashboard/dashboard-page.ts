@@ -1,13 +1,15 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideBookOpen, LucideCompass, LucideShuffle } from '@lucide/angular';
 
 import { greetingFor, longDatePtBr } from '../../core/utils/date-local';
+import { ContinueReading } from '../../shared/components/continue-reading';
 import { GatePending } from '../../shared/components/gate-pending';
+import { InstallProgress } from '../../shared/components/install-progress';
+import { AppIcon } from '../../shared/components/icon';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink, GatePending, LucideBookOpen, LucideShuffle, LucideCompass],
+  imports: [RouterLink, GatePending, InstallProgress, ContinueReading, AppIcon],
   template: `
     <section aria-labelledby="saudacao" class="mb-6">
       <p class="text-sm text-muted first-letter:uppercase">{{ today }}</p>
@@ -30,16 +32,19 @@ import { GatePending } from '../../shared/components/gate-pending';
       </p>
       <div class="mt-6 flex flex-wrap gap-3">
         <a routerLink="/diaria" class="btn bg-gold-400 text-navy-950 hover:bg-gold-300">
-          <svg lucideBookOpen [size]="18"></svg>
+          <app-icon name="book-open" [size]="18" />
           Começar leitura
         </a>
       </div>
     </section>
 
+    <app-install-progress class="mb-4" />
+    <app-continue-reading class="mb-4" />
+
     <section aria-label="Atalhos" class="mb-8 grid gap-3 sm:grid-cols-2">
       <a routerLink="/aleatorio" class="card flex items-center gap-4 p-4 transition-colors hover:bg-surface-2">
         <span class="flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent-ink">
-          <svg lucideShuffle [size]="22"></svg>
+          <app-icon name="shuffle" [size]="22" />
         </span>
         <span>
           <span class="block font-semibold text-ink">Passagem aleatória</span>
@@ -48,7 +53,7 @@ import { GatePending } from '../../shared/components/gate-pending';
       </a>
       <a routerLink="/biblia" class="card flex items-center gap-4 p-4 transition-colors hover:bg-surface-2">
         <span class="flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent-ink">
-          <svg lucideCompass [size]="22"></svg>
+          <app-icon name="compass" [size]="22" />
         </span>
         <span>
           <span class="block font-semibold text-ink">Escolher passagem</span>

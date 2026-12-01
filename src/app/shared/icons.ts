@@ -1,0 +1,77 @@
+/**
+ * Registro dos ícones Lucide usados no app (pacote `lucide`, apenas dados SVG).
+ *
+ * Usar os dados em vez de um componente Angular por ícone mantém o bundle
+ * pequeno (~300 bytes por ícone). Para um novo ícone: importe-o aqui e
+ * acrescente-o ao mapa com o nome em kebab-case.
+ */
+import {
+  AArrowDown,
+  AArrowUp,
+  ArrowLeft,
+  BookOpen,
+  Bookmark,
+  CalendarHeart,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  ClockArrowLeft,
+  CloudDownload,
+  Compass,
+  Copy,
+  Hammer,
+  Heart,
+  House,
+  type IconNode,
+  Info,
+  ListOrdered,
+  Moon,
+  NotebookPen,
+  RefreshCw,
+  Search,
+  Settings,
+  Share2,
+  Shuffle,
+  Sun,
+  Sunset,
+  TriangleExclamationPoint,
+  WifiOff,
+  X,
+} from 'lucide';
+
+export const ICONS = {
+  'a-arrow-down': AArrowDown,
+  'a-arrow-up': AArrowUp,
+  'arrow-left': ArrowLeft,
+  'book-open': BookOpen,
+  bookmark: Bookmark,
+  'calendar-heart': CalendarHeart,
+  check: Check,
+  'chevron-left': ChevronLeft,
+  'chevron-right': ChevronRight,
+  'circle-check': CircleCheck,
+  'clock-arrow-left': ClockArrowLeft,
+  'cloud-download': CloudDownload,
+  compass: Compass,
+  copy: Copy,
+  hammer: Hammer,
+  heart: Heart,
+  house: House,
+  info: Info,
+  'list-ordered': ListOrdered,
+  moon: Moon,
+  'notebook-pen': NotebookPen,
+  'refresh-cw': RefreshCw,
+  search: Search,
+  settings: Settings,
+  'share-2': Share2,
+  shuffle: Shuffle,
+  sun: Sun,
+  sunset: Sunset,
+  'triangle-exclamation-point': TriangleExclamationPoint,
+  'wifi-off': WifiOff,
+  x: X,
+} satisfies Record<string, IconNode>;
+
+export type IconName = keyof typeof ICONS;

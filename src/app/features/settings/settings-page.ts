@@ -1,7 +1,6 @@
 import { Component, effect, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { LucideCheck } from '@lucide/angular';
 
 import {
   APP_THEMES,
@@ -13,6 +12,7 @@ import { OfflineService } from '../../core/services/offline.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { formatBytes, StorageService } from '../../core/services/storage.service';
 import { PageHeader } from '../../shared/components/page-header';
+import { AppIcon } from '../../shared/components/icon';
 
 const THEME_INFO: Record<AppTheme, { label: string; swatch: string; ink: string }> = {
   light: { label: 'Claro', swatch: '#faf7f0', ink: '#1b2233' },
@@ -29,7 +29,7 @@ const SW_LABEL = {
 
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, PageHeader, LucideCheck],
+  imports: [ReactiveFormsModule, PageHeader, AppIcon],
   template: `
     <app-page-header title="Ajustes" subtitle="Aparência da leitura e informações do aplicativo." />
 
@@ -53,7 +53,7 @@ const SW_LABEL = {
               >
               <span class="flex items-center gap-1 text-ink">
                 @if (form.controls.theme.value === t) {
-                  <svg lucideCheck [size]="14"></svg>
+                  <app-icon name="check" [size]="14" />
                 }
                 {{ themeInfo[t].label }}
               </span>

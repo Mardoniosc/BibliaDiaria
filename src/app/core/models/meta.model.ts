@@ -6,12 +6,33 @@ export interface MetaRecord<T = unknown> {
 
 /** Chaves conhecidas da tabela `meta`. */
 export const META_KEYS = {
-  /** true somente após importação e verificação completas da Bíblia. */
+  /** Gravado SOMENTE após importação e verificação completas da Bíblia (BibleReadyInfo). */
   bibleReady: 'bibleReady',
-  /** Versão dos dados bíblicos importados (manifest.version). */
-  bibleDataVersion: 'bibleDataVersion',
-  /** Livros já importados (permite retomar uma instalação interrompida). */
-  importedBooks: 'importedBooks',
-  /** Último ponto de leitura (bookId, chapter, verse). */
+  /** Progresso da importação (permite retomar uma instalação interrompida). */
+  bibleImportState: 'bibleImportState',
+  /** Último ponto de leitura (ReadingPosition). */
   lastPosition: 'lastPosition',
 } as const;
+
+/** Resumo da Bíblia instalada e verificada no dispositivo. */
+export interface BibleReadyInfo {
+  readonly dataVersion: string;
+  readonly verifiedAt: number;
+  readonly books: number;
+  readonly chapters: number;
+  readonly verses: number;
+  readonly bytes: number;
+}
+
+export interface BibleImportState {
+  readonly dataVersion: string;
+  readonly importedBooks: readonly string[];
+}
+
+/** Posição de leitura para retomada. */
+export interface ReadingPosition {
+  readonly bookId: string;
+  readonly chapter: number;
+  readonly verse: number;
+  readonly updatedAt: number;
+}

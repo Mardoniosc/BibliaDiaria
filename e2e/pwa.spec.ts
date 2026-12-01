@@ -54,7 +54,7 @@ test.describe('PWA', () => {
   test('Service Worker registra, controla a página e aparece nos Ajustes', async ({ page }) => {
     await page.goto('/');
     await waitForServiceWorker(page);
-    const scriptUrl = await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.scriptURL);
+    const scriptUrl = await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.scriptURL ?? navigator.serviceWorker.controller?.scriptURL);
     expect(scriptUrl).toMatch(/\/sw\.js$/);
     await page.goto('/ajustes');
     await expect(page.getByTestId('sw-status')).toHaveText('Ativo');
@@ -70,7 +70,7 @@ test.describe('PWA', () => {
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByText('Alimente sua fé diariamente.')).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: 'Offline' })).toBeVisible();
+    await expect(page.locator('app-header').getByRole('status')).toHaveText('Offline');
 
     // Rota lazy ainda não visitada também precisa abrir offline.
     await page.goto('/historico');

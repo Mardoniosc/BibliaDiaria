@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { LucideHammer } from '@lucide/angular';
+import { AppIcon } from './icon';
 
 /**
  * Aviso explícito de funcionalidade ainda não entregue.
@@ -8,10 +8,10 @@ import { LucideHammer } from '@lucide/angular';
  */
 @Component({
   selector: 'app-gate-pending',
-  imports: [LucideHammer],
+  imports: [AppIcon],
   template: `
     <div class="card flex items-start gap-3 p-4" role="status">
-      <svg lucideHammer [size]="20" class="mt-0.5 text-accent-ink"></svg>
+      <app-icon name="hammer" [size]="20" class="mt-0.5 text-accent-ink" />
       <div>
         <p class="font-semibold text-ink">Em desenvolvimento — etapa {{ gate() }}</p>
         <p class="text-sm text-muted">{{ description() }}</p>

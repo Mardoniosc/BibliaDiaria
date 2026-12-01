@@ -1,14 +1,14 @@
 import { Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideDynamicIcon } from '@lucide/angular';
 
 import { AppLogo } from '../../shared/components/app-logo';
 import { type NavItem, PRIMARY_NAV, SECONDARY_NAV } from '../navigation';
+import { AppIcon } from '../../shared/components/icon';
 
 /** Link da navegação lateral. */
 @Component({
   selector: 'app-side-nav-link',
-  imports: [RouterLink, RouterLinkActive, LucideDynamicIcon],
+  imports: [RouterLink, RouterLinkActive, AppIcon],
   template: `
     <a
       [routerLink]="item().path"
@@ -17,7 +17,7 @@ import { type NavItem, PRIMARY_NAV, SECONDARY_NAV } from '../navigation';
       ariaCurrentWhenActive="page"
       class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink [&.is-active]:bg-surface-2 [&.is-active]:text-ink"
     >
-      <svg [lucideIcon]="item().icon" [size]="20"></svg>
+      <app-icon [name]="item().icon" [size]="20" />
       {{ item().label }}
     </a>
   `,

@@ -34,9 +34,21 @@ export const routes: Routes = [
           import('./features/bible-navigation/bible-navigation-page').then((m) => m.BibleNavigationPage),
       },
       {
+        path: 'biblia/:bookId',
+        title: 'Capítulos',
+        loadComponent: () =>
+          import('./features/bible-navigation/book-chapters-page').then((m) => m.BookChaptersPage),
+      },
+      {
         path: 'biblia/:bookId/:chapter',
         title: 'Leitura',
         loadComponent: () => import('./features/bible-reader/bible-reader-page').then((m) => m.BibleReaderPage),
+      },
+      {
+        path: 'biblia/:bookId/:chapter/versiculos',
+        title: 'Escolher versículos',
+        loadComponent: () =>
+          import('./features/bible-navigation/verse-picker-page').then((m) => m.VersePickerPage),
       },
       {
         path: 'imagem',

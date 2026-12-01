@@ -8,10 +8,14 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --watch=false",
-    "e2e": "ng build && playwright test",
+    "e2e": "npm run build && playwright test",
     "e2e:only": "playwright test",
     "serve:dist": "node tools/serve-dist.mjs",
-    "icons": "node tools/icons/generate-icons.mjs"
+    "icons": "node tools/icons/generate-icons.mjs",
+    "bible:build": "node tools/bible/build-bible.ts",
+    "prebuild": "npm run bible:build",
+    "prestart": "npm run bible:build",
+    "test:tools": "vitest run --config tools/vitest.config.ts"
   },
   "private": true,
   "packageManager": "npm@11.20.0",
@@ -30,8 +34,8 @@
     "@fontsource/lora": "^5.3.0",
     "@fontsource/montserrat": "^5.3.0",
     "@fontsource/playfair-display": "^5.3.0",
-    "@lucide/angular": "^1.85.0",
     "dexie": "^4.4.7",
+    "lucide": "^1.85.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -49,5 +53,6 @@
     "tailwindcss": "^4.1.12",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
-  }
+  },
+  "type": "module"
 }

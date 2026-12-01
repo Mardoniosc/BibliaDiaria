@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, effect, inject, Service, signal } from '@angular/core';
 
-import { APP_DB } from '../db/app-db';
+import { APP_DB } from '../db/app-db.token';
 import { type AppTheme, sanitizeSettings, type UserSettings } from '../models/user-settings.model';
 
 const THEME_STORAGE_KEY = 'bd-theme';

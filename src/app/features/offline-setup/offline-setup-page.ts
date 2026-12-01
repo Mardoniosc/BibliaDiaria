@@ -1,14 +1,173 @@
-import { Component } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-import { GatePending } from '../../shared/components/gate-pending';
+import { BibleInstallService } from '../../core/services/bible-install.service';
+import { OfflineService } from '../../core/services/offline.service';
+import { formatBytes, StorageService } from '../../core/services/storage.service';
+import { InstallProgress } from '../../shared/components/install-progress';
 import { PageHeader } from '../../shared/components/page-header';
+import { AppIcon } from '../../shared/components/icon';
+
+type CheckState = 'ok' | 'pending' | 'na';
 
 @Component({
   selector: 'app-offline-setup-page',
-  imports: [PageHeader, GatePending],
+  imports: [RouterLink, PageHeader, InstallProgress, AppIcon],
   template: `
-    <app-page-header title="Uso offline" subtitle="Instalação dos dados bíblicos no dispositivo." />
-    <app-gate-pending gate="G3" description="Download, validação e instalação da Bíblia no IndexedDB, com progresso e verificação de integridade." />
+    @if (fullyReady()) {
+      <section class="mb-6 rounded-3xl bg-gradient-to-br from-navy-700 to-navy-950 p-6 text-white sm:p-8" aria-labelledby="pronto">
+        <app-icon name="circle-check" [size]="40" class="text-gold-300" />
+        <h1 id="pronto" class="mt-3 font-display text-3xl font-semibold sm:text-4xl">Aplicativo pronto para uso offline!</h1>
+        <p class="mt-2 max-w-prose text-white/85">
+          A Bíblia completa está guardada neste dispositivo. Você pode ler mesmo sem internet.
+        </p>
+        <a routerLink="/biblia" class="btn mt-5 bg-gold-400 text-navy-950 hover:bg-gold-300">
+          <app-icon name="book-open" [size]="18" />
+          Começar a ler
+        </a>
+      </section>
+    } @else {
+      <app-page-header title="Uso offline" subtitle="Instalação da Bíblia no dispositivo para leitura sem internet." />
+      <app-install-progress class="mb-6" />
+    }
+
+    <section class="card divide-y divide-line" aria-label="Status da instalação">
+      <div class="flex items-start gap-3 p-4">
+        <span class="mt-0.5" [attr.data-state]="bibleState()" data-testid="check-bible">
+          @if (bibleState() === 'ok') {
+            <app-icon name="circle-check" [size]="22" class="text-success" label="Concluído" />
+          } @else {
+            <app-icon name="cloud-download" [size]="22" class="text-muted" label="Pendente" />
+          }
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold text-ink">Dados bíblicos</p>
+          @if (install.info(); as info) {
+            <p class="text-sm text-muted" data-testid="bible-counts">
+              {{ info.books }} livros · {{ info.chapters.toLocaleString('pt-BR') }} capítulos ·
+              {{ info.verses.toLocaleString('pt-BR') }} versículos — verificados
+            </p>
+            <p class="text-xs text-muted">Versão dos dados: {{ info.dataVersion }} · {{ bytes(info.bytes) }}</p>
+          } @else {
+            <p class="text-sm text-muted">{{ statusLabel() }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="flex items-start gap-3 p-4">
+        <span class="mt-0.5" [attr.data-state]="shellState()" data-testid="check-shell">
+          @if (shellState() === 'ok') {
+            <app-icon name="circle-check" [size]="22" class="text-success" label="Concluído" />
+          } @else {
+            <app-icon name="cloud-download" [size]="22" class="text-muted" label="Pendente" />
+          }
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold text-ink">Aplicativo (Service Worker)</p>
+          <p class="text-sm text-muted">{{ shellLabel() }}</p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-3 p-4">
+        <span class="mt-0.5">
+          @if (storage.persisted()) {
+            <app-icon name="circle-check" [size]="22" class="text-success" label="Concedido" />
+          } @else {
+            <app-icon name="cloud-download" [size]="22" class="text-muted" label="Não concedido" />
+          }
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold text-ink">Armazenamento</p>
+          <p class="text-sm text-muted">
+            Em uso: {{ usage() }}.
+            {{
+              storage.persisted()
+                ? 'Persistente: o navegador não apagará os dados automaticamente.'
+                : 'Não persistente: em falta de espaço, o navegador pode apagar os dados (eles serão baixados de novo quando houver internet).'
+            }}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    @if (install.ready()) {
+      <div class="mt-6 flex flex-wrap gap-3">
+        <button type="button" class="btn-secondary" (click)="refresh()">
+          <app-icon name="refresh-cw" [size]="16" />
+          Verificar novamente
+        </button>
+      </div>
+    }
   `,
 })
-export class OfflineSetupPage {}
+export class OfflineSetupPage {
+  protected readonly install = inject(BibleInstallService);
+  protected readonly offline = inject(OfflineService);
+  protected readonly storage = inject(StorageService);
+  private readonly shell = signal<{ cached: number; total: number } | null | undefined>(undefined);
+
+  protected readonly bibleState = computed<CheckState>(() => (this.install.ready() ? 'ok' : 'pending'));
+  protected readonly shellState = computed<CheckState>(() => {
+    const s = this.shell();
+    if (this.offline.serviceWorker() === 'disabled' || this.offline.serviceWorker() === 'unsupported') return 'na';
+    return s && s.total > 0 && s.cached === s.total ? 'ok' : 'pending';
+  });
+  /** Pronto de verdade: Bíblia verificada E app shell em cache (ou SW indisponível neste ambiente). */
+  protected readonly fullyReady = computed(() => this.bibleState() === 'ok' && this.shellState() !== 'pending');
+
+  protected readonly statusLabel = computed(() => {
+    switch (this.install.status()) {
+      case 'checking':
+        return 'Verificando…';
+      case 'installing':
+        return 'Baixando e verificando…';
+      case 'error':
+        return this.install.error()?.message ?? 'Falha na instalação.';
+      default:
+        return '';
+    }
+  });
+
+  protected readonly shellLabel = computed(() => {
+    const sw = this.offline.serviceWorker();
+    if (sw === 'unsupported') return 'Este navegador não suporta Service Worker: o app precisa de internet para abrir.';
+    if (sw === 'disabled') return 'Desativado no modo de desenvolvimento (ativo no build de produção).';
+    const s = this.shell();
+    if (s === undefined) return 'Verificando…';
+    if (s === null) return 'Não foi possível verificar o cache.';
+    return s.cached === s.total
+      ? `Ativo — ${s.total} arquivos do aplicativo guardados para uso offline.`
+      : `Guardando arquivos do aplicativo… ${s.cached} de ${s.total}.`;
+  });
+
+  constructor() {
+    void this.refresh();
+    // Reavalia quando o SW passa a controlar a página ou a instalação termina.
+    effect(() => {
+      this.offline.serviceWorker();
+      this.install.ready();
+      void this.refresh();
+    });
+  }
+
+  protected bytes(n: number): string {
+    return formatBytes(n);
+  }
+
+  protected usage(): string {
+    const e = this.storage.estimate();
+    return e ? formatBytes(e.usage) : '—';
+  }
+
+  protected async refresh(): Promise<void> {
+    await this.storage.refresh();
+    let result = await this.offline.checkAppShellCached();
+    // O Service Worker baixa os arquivos em segundo plano logo após registrar.
+    for (let i = 0; i < 20 && result && result.cached < result.total; i++) {
+      this.shell.set(result);
+      await new Promise((r) => setTimeout(r, 750));
+      result = await this.offline.checkAppShellCached();
+    }
+    this.shell.set(result);
+  }
+}

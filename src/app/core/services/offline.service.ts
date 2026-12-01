@@ -41,6 +41,27 @@ export class OfflineService {
     }
   }
 
+  /**
+   * Confere se todos os arquivos que o Service Worker deve pré-carregar
+   * (app shell, scripts, estilos, fontes, ícones) já estão no Cache Storage.
+   * O SW estar ativo NÃO garante isso.
+   */
+  async checkAppShellCached(): Promise<{ cached: number; total: number } | null> {
+    if (!this.swUpdate.isEnabled || typeof caches === 'undefined') return null;
+    try {
+      const res = await fetch(new URL('ngsw.json', document.baseURI).href + '?ngsw-cache-bust=' + Date.now());
+      const manifest = (await res.json()) as { assetGroups: { installMode: string; urls: string[] }[] };
+      const urls = manifest.assetGroups.filter((g) => g.installMode === 'prefetch').flatMap((g) => g.urls);
+      let cached = 0;
+      for (const url of urls) {
+        if (await caches.match(new URL(url.replace(/^\//, ''), document.baseURI).href)) cached++;
+      }
+      return { cached, total: urls.length };
+    } catch {
+      return null;
+    }
+  }
+
   /** Ativa a nova versão e recarrega a página. */
   async applyUpdate(): Promise<void> {
     if (!this.swUpdate.isEnabled) return;

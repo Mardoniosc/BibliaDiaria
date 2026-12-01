@@ -1,6 +1,10 @@
-import { Component, ElementRef, viewChild } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 
+import { BibleInstallService } from '../../core/services/bible-install.service';
+import { InstallProgress } from '../../shared/components/install-progress';
 import { BottomNavigation } from '../bottom-navigation/bottom-navigation';
 import { Header } from '../header/header';
 import { SideNavigation } from '../side-navigation/side-navigation';
@@ -8,7 +12,7 @@ import { SideNavigation } from '../side-navigation/side-navigation';
 /** Estrutura principal: lateral (desktop), cabeçalho, conteúdo e navegação inferior (mobile). */
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, Header, SideNavigation, BottomNavigation],
+  imports: [RouterOutlet, Header, SideNavigation, BottomNavigation, InstallProgress],
   template: `
     <button type="button" class="sr-only-focusable btn-primary fixed left-2 top-2 z-50" (click)="focusMain()">
       Pular para o conteúdo
@@ -17,6 +21,9 @@ import { SideNavigation } from '../side-navigation/side-navigation';
       <app-side-navigation class="hidden lg:block" />
       <div class="flex min-w-0 flex-1 flex-col">
         <app-header />
+        @if (showInstallBanner()) {
+          <app-install-progress [compact]="true" class="border-b border-line bg-surface" />
+        }
         <main
           #main
           id="conteudo"
@@ -32,6 +39,21 @@ import { SideNavigation } from '../side-navigation/side-navigation';
 })
 export class MainLayout {
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  private readonly install = inject(BibleInstallService);
+  private readonly url = toSignal(
+    inject(Router).events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: '' },
+  );
+
+  /** Faixa de progresso em todas as telas, exceto na própria tela de instalação. */
+  protected readonly showInstallBanner = computed(
+    () =>
+      (this.install.status() === 'installing' || this.install.status() === 'error') &&
+      !this.url().startsWith('/offline'),
+  );
 
   protected focusMain(): void {
     this.main().nativeElement.focus();

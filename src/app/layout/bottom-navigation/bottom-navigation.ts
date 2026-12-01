@@ -1,13 +1,13 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideDynamicIcon } from '@lucide/angular';
 
 import { PRIMARY_NAV } from '../navigation';
+import { AppIcon } from '../../shared/components/icon';
 
 /** Navegação inferior fixa (smartphones e tablets em retrato). */
 @Component({
   selector: 'app-bottom-navigation',
-  imports: [RouterLink, RouterLinkActive, LucideDynamicIcon],
+  imports: [RouterLink, RouterLinkActive, AppIcon],
   template: `
     <nav
       aria-label="Navegação principal"
@@ -26,7 +26,7 @@ import { PRIMARY_NAV } from '../navigation';
               <span
                 class="flex h-8 w-14 items-center justify-center rounded-full transition-colors group-[.is-active]:bg-accent/20"
               >
-                <svg [lucideIcon]="item.icon" [size]="22" [strokeWidth]="1.9"></svg>
+                <app-icon [name]="item.icon" [size]="22" [strokeWidth]="1.9" />
               </span>
               <span>{{ item.label }}</span>
             </a>

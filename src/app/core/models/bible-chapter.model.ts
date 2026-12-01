@@ -9,4 +9,6 @@ export interface BibleChapterRecord {
   readonly bookId: string;
   readonly chapter: number;
   readonly verseNumbers: readonly number[];
+  /** Nota editorial sobre problemas conhecidos da fonte (ex.: versículos ausentes). */
+  readonly note?: string;
 }
