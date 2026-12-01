@@ -12,7 +12,7 @@
 - Tokens de cor semânticos do Tailwind: `canvas`, `surface`, `surface-2`, `ink`, `muted`, `line`, `brand`, `accent`, `accent-ink`.
 - IndexedDB via `APP_DB` (Dexie). Mudanças de esquema: nova entrada em `core/db/migrations.ts` + teste.
 - Testes: `npm run test:tools`, `npm run test:ci` (Vitest) e `npm run e2e` (Playwright no build de produção); desempenho à parte com `npm run e2e:perf` (roda sozinho). Rodar todos antes de publicar.
-- Publicação: ver `docs/guia-publicacao.md` e `deploy/`. Arquivos sem hash no nome (index.html, ngsw.json, sw.js, reminder-sw.js, bible/v1/manifest.json) precisam de `Cache-Control: no-cache`.
+- Publicação: GitHub Pages em https://biblia.servicosmsc.com.br via `.github/workflows/deploy-pages.yml` (push na master); ver `docs/guia-publicacao.md` e `deploy/`. Arquivos sem hash no nome (index.html, ngsw.json, sw.js, reminder-sw.js, bible/v1/manifest.json) precisam de `Cache-Control: no-cache`.
 
 You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
 

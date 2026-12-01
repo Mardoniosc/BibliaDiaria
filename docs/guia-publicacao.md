@@ -82,13 +82,25 @@ O workflow `.github/workflows/deploy-pages.yml` já está no repositório. A cad
 
 1. instala as dependências (`npm ci`);
 2. roda `npm run test:tools` e `npm run test:ci`. **Se algum teste falhar, nada é publicado**;
-3. gera o build com o base href do repositório: `/<repositório>/`, ou `/` num repositório `<usuario>.github.io`;
+3. gera o build com o base href certo: `/` com domínio próprio (variável `CUSTOM_DOMAIN` do workflow) ou num repositório `<usuario>.github.io`; caso contrário, `/<repositório>/`;
 4. cria o `404.html`, para que links diretos como `/biblia/jo/3` funcionem;
 5. publica no GitHub Pages.
 
 Também é possível disparar uma publicação manual em **Actions → Publicar no GitHub Pages → Run workflow**.
 
-**Para ativar (uma única vez):** no GitHub, abra **Settings → Pages → Build and deployment** e, em **Source**, escolha **GitHub Actions**. A partir do próximo push, o endereço aparece no resumo da execução, em **Actions**: `https://<usuario>.github.io/<repositório>/`.
+**Para ativar (uma única vez):** no GitHub, abra **Settings → Pages → Build and deployment** e, em **Source**, escolha **GitHub Actions**. A partir do próximo push, o endereço aparece no resumo da execução, em **Actions**.
+
+#### Domínio próprio: `biblia.servicosmsc.com.br`
+
+O workflow está configurado com `CUSTOM_DOMAIN: biblia.servicosmsc.com.br`, então o app é gerado para a **raiz** do domínio. Para funcionar:
+
+1. **DNS:** um registro `CNAME` de `biblia` apontando para `mardoniosc.github.io`. Esse registro já está configurado e respondendo.
+2. **GitHub:** em **Settings → Pages → Custom domain**, informe `biblia.servicosmsc.com.br` e salve. O GitHub confere o DNS e emite o certificado HTTPS, o que pode levar de minutos a algumas horas.
+3. Quando o certificado estiver pronto, marque **Enforce HTTPS**. Isso é obrigatório: o Service Worker e o modo offline só funcionam em HTTPS.
+4. **Ordem:** faça o passo 2 **antes** de publicar com o domínio, ou logo em seguida. Um build para a raiz `/` não funciona no endereço antigo `…github.io/BibliaDiaria/`. Depois que o domínio está registrado, o GitHub redireciona o endereço antigo para o novo.
+5. **Recomendado:** verifique o domínio na sua conta (**Settings da conta → Pages → Verified domains**, com um registro TXT no DNS). Isso impede que outra conta do GitHub use o seu subdomínio.
+
+Para voltar ao endereço `github.io`, deixe `CUSTOM_DOMAIN` vazio no workflow e remova o domínio em *Settings → Pages*.
 
 **Antes de ativar**, releia o aviso de direitos autorais no início deste guia. O site publicado é **público**: no plano gratuito, o Pages só funciona em repositório público, e o próprio repositório já contém o texto da tradução em `data-source/`.
 

@@ -1,10 +1,12 @@
 # Publica o app no GitHub Pages a cada push na branch master.
 #
 # Configuração única no GitHub: Settings → Pages → Build and deployment →
-# Source: "GitHub Actions".
+# Source: "GitHub Actions"; e em "Custom domain": biblia.servicosmsc.com.br
+# (marcar "Enforce HTTPS" quando o certificado estiver pronto).
 #
-# Endereço: https://<usuario>.github.io/<repositorio>/
-# (num repositório "<usuario>.github.io", o app fica na raiz do domínio).
+# Endereço: https://biblia.servicosmsc.com.br/ (domínio próprio: app na raiz).
+# Sem domínio próprio (CUSTOM_DOMAIN vazio), o app fica em
+# https://<usuario>.github.io/<repositorio>/.
 #
 # ATENÇÃO (direitos autorais): o site publicado é público. A tradução do
 # Pe. Matos Soares só entra em domínio público em 2028-01-01 — veja
@@ -26,6 +28,10 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: true
+
+env:
+  # Domínio próprio do site (o app fica na raiz). Deixe vazio para usar <usuario>.github.io/<repositorio>/.
+  CUSTOM_DOMAIN: biblia.servicosmsc.com.br
 
 jobs:
   build:
@@ -51,12 +57,15 @@ jobs:
       - name: Build de produção (base href do Pages)
         run: |
           REPO="${{ github.event.repository.name }}"
-          if [[ "$REPO" == *.github.io ]]; then BASE="/"; else BASE="/$REPO/"; fi
+          if [[ -n "$CUSTOM_DOMAIN" || "$REPO" == *.github.io ]]; then BASE="/"; else BASE="/$REPO/"; fi
           echo "Base href: $BASE"
           npm run build -- --base-href "$BASE"
 
-      - name: Fallback de SPA (links diretos como /biblia/jo/3)
-        run: cp dist/biblia-diaria/browser/index.html dist/biblia-diaria/browser/404.html
+      - name: Fallback de SPA (links diretos como /biblia/jo/3) e domínio próprio
+        run: |
+          cp dist/biblia-diaria/browser/index.html dist/biblia-diaria/browser/404.html
+          # Registro do domínio (o GitHub usa o valor de Settings → Pages; o arquivo documenta e serve de referência).
+          if [[ -n "$CUSTOM_DOMAIN" ]]; then echo "$CUSTOM_DOMAIN" > dist/biblia-diaria/browser/CNAME; fi
 
       - uses: actions/upload-pages-artifact@v3
         with:

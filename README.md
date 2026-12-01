@@ -79,7 +79,7 @@ docs/                      relatórios de cada etapa e guias
 
 ## Publicação automática (GitHub Pages)
 
-Cada push na branch `master` roda os testes e, se todos passarem, publica o app no GitHub Pages (`.github/workflows/deploy-pages.yml`). Para ativar, abra **Settings → Pages → Source: GitHub Actions** no repositório. Detalhes e limitações estão no [guia de publicação](docs/guia-publicacao.md#31-github-pages-publicação-automática-a-cada-push). Leia antes o aviso de direitos autorais.
+Cada push na branch `master` roda os testes e, se todos passarem, publica o app em **https://biblia.servicosmsc.com.br** pelo GitHub Pages (`.github/workflows/deploy-pages.yml`). Para ativar, abra no repositório **Settings → Pages**, escolha **Source: GitHub Actions** e informe o domínio próprio em **Custom domain**. Detalhes e limitações estão no [guia de publicação](docs/guia-publicacao.md#31-github-pages-publicação-automática-a-cada-push). Leia antes o aviso de direitos autorais.
 
 ## Documentação
 
