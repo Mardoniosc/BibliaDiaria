@@ -19,6 +19,7 @@ import { FONT_SIZE_RANGE } from '../../core/models/user-settings.model';
 import { BibleDataService } from '../../core/services/bible-data.service';
 import { BibleInstallService } from '../../core/services/bible-install.service';
 import { BibleReaderService } from '../../core/services/bible-reader.service';
+import { ReadingHistoryService } from '../../core/services/reading-history.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { SharingService } from '../../core/services/sharing.service';
 import { formatRef, parseVerseRange, passageShareText } from '../../core/utils/passage-format';
@@ -141,12 +142,15 @@ export class BibleReaderPage implements OnDestroy {
   private readonly reader = inject(BibleReaderService);
   private readonly settings = inject(SettingsService);
   private readonly sharing = inject(SharingService);
+  private readonly history = inject(ReadingHistoryService);
   private readonly injector = inject(Injector);
 
   readonly bookId = input.required<string>();
   readonly chapter = input.required<string>();
   /** ?v=16 ou ?v=16-18: destaca e rola até o intervalo. */
   readonly v = input<string>();
+  /** ?origem=diaria|aleatoria: tipo registrado no histórico (padrão: escolhida). */
+  readonly origem = input<string>();
 
   private readonly article = viewChild<ElementRef<HTMLElement>>('article');
   private observer: IntersectionObserver | null = null;
@@ -182,6 +186,18 @@ export class BibleReaderPage implements OnDestroy {
       this.bookId();
       this.chapterNumber();
       untracked(() => this.clearSelection());
+    });
+    // Registra a leitura no histórico após alguns segundos com o capítulo aberto.
+    effect((onCleanup) => {
+      const c = this.content.value();
+      if (!c) return;
+      const range = untracked(() => this.range());
+      const origin = untracked(() => this.origem());
+      const type = origin === 'diaria' ? 'daily' : origin === 'aleatoria' ? 'random' : 'manual';
+      const ref = range
+        ? { bookId: c.book.id, chapter: c.chapter, verseStart: range.start, verseEnd: range.end }
+        : { bookId: c.book.id, chapter: c.chapter };
+      onCleanup(this.history.track(ref, type));
     });
     // Após renderizar o capítulo: posiciona a rolagem e passa a registrar a posição de leitura.
     effect(() => {

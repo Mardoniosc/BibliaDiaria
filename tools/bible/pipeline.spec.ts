@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BOOK_CATALOG } from '../../src/app/core/data/book-catalog.ts';
 import { loadInputs } from './build-bible.ts';
+import { validateDailyPlan } from './daily-plan-check.ts';
 import { applyErrataOp, ErrataError, type WorkBook } from './errata.ts';
 import { runPipeline } from './pipeline.ts';
 import { sanitizeVerse } from './sanitize.ts';
@@ -92,8 +93,8 @@ describe('pipeline com os dados reais', () => {
     expect(result.totals.books).toBe(73);
     expect(result.totals.chapters).toBe(1334);
     expect(result.sourceTotals.verses).toBe(35624);
-    // 26 registros removidos + 4 uniões (cada uma reduz 1 registro)
-    expect(result.totals.verses).toBe(35624 - 30);
+    // 29 registros removidos + 4 uniões (cada uma reduz 1 registro)
+    expect(result.totals.verses).toBe(35624 - 33);
     expect(result.books.map((b) => b.id)).toEqual(BOOK_CATALOG.map((b) => b.id));
     for (const cat of BOOK_CATALOG) expect(book(cat.id).chapters).toHaveLength(cat.chapterCount);
   });
@@ -152,8 +153,51 @@ describe('pipeline com os dados reais', () => {
     }
   });
 
+  it('não tem cópias de versículos vizinhos (Sl 132,1, Is 9,16, Jó 38,35)', () => {
+    for (const b of result.books) {
+      b.chapters.forEach((c, ci) => {
+        c.verses.forEach((v, i) => {
+          if (i > 0) expect(v.t, `${b.id} ${c.c}:${v.n}`).not.toBe(c.verses[i - 1].t);
+          const next = b.chapters[ci + 1]?.verses.find((x) => x.n === v.n);
+          if (next && v.t.length > 60) expect(v.t, `${b.id} ${c.c}:${v.n}`).not.toBe(next.t);
+        });
+      });
+    }
+    expect(verse('sl', 132, 1)).toBeUndefined();
+    expect(verse('sl', 132, 2)).toMatch(/^E como um azeite precioso/);
+    expect(book('sl').chapters[131].note).toMatch(/cópia do Salmo 133,1/);
+    expect(verse('is', 9, 16)).toBeUndefined();
+    expect(verse('job', 38, 35)).toBeUndefined();
+  });
+
   it('conta exatamente as chamadas de nota removidas', () => {
     expect(result.sanitize.counts['trailing-footnote-digit']).toBe(15);
     expect(result.sanitize.counts['ver-nota']).toBe(1722);
+  });
+});
+
+describe('programação da leitura do dia', () => {
+  const { source, list, errata } = loadInputs();
+  const result = runPipeline(source, list, errata);
+
+  it('todas as entradas existem, contêm a âncora e não cortam frases', () => {
+    expect(validateDailyPlan(result.books)).toEqual([]);
+  });
+
+  it('detecta referências inexistentes, âncoras erradas e frases cortadas', () => {
+    const errors = validateDailyPlan(result.books, [
+      ['jo 3:16-17', 'amou de tal modo o mundo'],
+      ['jo 22:1', 'x'],
+      ['jo 3:16-17', 'esta âncora não existe'],
+      ['gl 2:20', 'Cristo que vive em mim'],
+      ['xx 1:1', 'a'],
+    ]);
+    expect(errors).toEqual([
+      'a programação tem 5 entradas (mínimo 365)',
+      'jo 22:1: capítulo inexistente',
+      'jo 3:16-17: entrada duplicada',
+      'gl 2:20: a passagem corta uma frase',
+      'xx 1:1: referência inválida',
+    ]);
   });
 });

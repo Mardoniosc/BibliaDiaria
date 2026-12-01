@@ -12,6 +12,8 @@ export const META_KEYS = {
   bibleImportState: 'bibleImportState',
   /** Último ponto de leitura (ReadingPosition). */
   lastPosition: 'lastPosition',
+  /** Últimas passagens sorteadas (slugs), para evitar repetições seguidas. */
+  recentRandom: 'recentRandom',
 } as const;
 
 /** Resumo da Bíblia instalada e verificada no dispositivo. */

@@ -7,7 +7,7 @@
 * Repositório: https://github.com/Dancrf/biblia-db @ `c5feeff`
 * `biblia.json` SHA-256: `9d1a81755dcfddebfcb962c11d1746c20c53c0c3753657c5ffa5bbcd99094ac6`
 * Tradução: Bíblia Católica, Pe. Manuel de Matos Soares (1956)
-* Versão dos dados gerados: `a49bc6eaff7d895d`
+* Versão dos dados gerados: `d3ce1728cc886255`
 
 ## Totais
 
@@ -15,7 +15,7 @@
 |---|---|---|
 | Livros | 73 | 73 |
 | Capítulos | 1334 | 1334 |
-| Registros de versículo | 35624 | 35594 |
+| Registros de versículo | 35624 | 35591 |
 | Tamanho | — | 4688 KB em 73 arquivos |
 
 A diferença de registros vem apenas da errata (duplicatas removidas, registros divididos unidos e notas removidas).
@@ -133,6 +133,11 @@ A diferença de registros vem apenas da errata (duplicatas removidas, registros 
 | `esd-6-note` | chapterNote | Esd 6 | Informar a lacuna ao leitor. |
 | `ct-7-13-note` | delete | Ct 7,13 | O registro era uma nota explicativa (cita Gn 30,14), não o texto do versículo. |
 | `ct-7-14-renumber` | renumber | Ct 7,14 | A nota removida acima ocupava o número 13 e empurrou o último versículo para 14. O capítulo segue a numeração latina (v. 11 "saiamos ao campo", v. 12 "às vinhas"), na qual este texto é o v. 13 e o capítulo tem 13 versículos. |
+| `sl-132-1-copy` | delete | Sl 132,1 | O registro é cópia exata do Sl 133,1 (encontrado na varredura de textos idênticos do G4); o v. 2 ("como um azeite precioso…") confirma que o capítulo é o salmo da união dos irmãos. |
+| `sl-132-note` | chapterNote | Sl 132 | Informar a lacuna ao leitor. |
+| `is-9-16-copy` | delete | Is 9,16 | O registro repete literalmente o v. 15. |
+| `is-9-note` | chapterNote | Is 9 | Informar a lacuna ao leitor. |
+| `job-38-35-copy` | delete | Jó 38,35 | O registro repete literalmente o v. 34. |
 | `is-13-1-footnote` | replace | Is 13,1 | Chamada de nota de rodapé no fim do versículo. |
 | `is-33-7-markup` | replace | Is 33,7 | Marcação de edição "{1:…}" residual. |
 | `is-41-4-markup` | replace | Is 41,4 | Marcação de edição "{1:…]" residual. |
@@ -146,7 +151,7 @@ A diferença de registros vem apenas da errata (duplicatas removidas, registros 
 
 ## Numeração com lacunas (preservada)
 
-A tradução funde alguns versículos (ex.: Gn 15,3 contém o v. 4). A numeração original é mantida. 109 capítulos têm lacunas ou não começam no versículo 1:
+A tradução funde alguns versículos (ex.: Gn 15,3 contém o v. 4). A numeração original é mantida. 112 capítulos têm lacunas ou não começam no versículo 1:
 
 * **Gênesis**: 15 (sem 4)
 * **Josué**: 5 (sem 4); 22 (sem 4); 24 (sem 19)
@@ -156,13 +161,13 @@ A tradução funde alguns versículos (ex.: Gn 15,3 contém o v. 4). A numeraç�
 * **Esdras**: 6 (sem 9, 10, 11, 12, 13); 8 (sem 3)
 * **Judite**: 8 (sem 4)
 * **Ester**: 16 (sem 7)
-* **Jó**: 3 (sem 24); 18 (sem 12); 34 (sem 18)
-* **Salmos**: 36 (sem 16); 115 (começa no v. 10); 147 (começa no v. 12)
+* **Jó**: 3 (sem 24); 18 (sem 12); 34 (sem 18); 38 (sem 35)
+* **Salmos**: 36 (sem 16); 115 (começa no v. 10); 132 (começa no v. 2); 147 (começa no v. 12)
 * **Provérbios**: 1 (sem 5, 25, 27); 2 (sem 5, 7); 3 (sem 2, 5, 25, 27); 4 (sem 5, 22, 25); 5 (sem 2, 22); 6 (sem 2, 7, 22, 25, 27); 7 (sem 2, 5, 7, 22); 8 (sem 2, 5, 7, 27); 9 (sem 2, 5, 7); 10 (sem 22, 25, 27); 11 (sem 7, 22, 25, 27); 12 (sem 2, 5, 7); 13 (sem 2); 14 (sem 7, 22, 27); 15 (sem 2, 7, 25, 27); 16 (sem 2, 22, 25, 27); 17 (sem 2, 5, 7, 22, 25, 27); 18 (sem 5); 20 (sem 22, 27); 21 (sem 7, 22, 27); 22 (sem 2, 22, 27); 23 (sem 5); 24 (sem 2, 5, 7); 25 (sem 2, 5, 7, 25); 26 (sem 2, 7); 27 (sem 7); 29 (sem 2, 7, 22); 30 (sem 7); 31 (sem 2)
 * **Cântico dos Cânticos**: 3 (sem 7); 4 (sem 7); 5 (sem 5, 7); 6 (sem 2); 7 (sem 5, 7); 8 (sem 2, 7)
 * **Sabedoria**: 9 (sem 5); 12 (sem 7)
 * **Eclesiástico**: 1 (sem 7, 32); 3 (sem 22); 4 (sem 2, 7); 5 (sem 2); 7 (sem 27); 8 (sem 7); 9 (sem 7); 10 (sem 7, 22); 12 (sem 2, 7); 13 (sem 27); 14 (sem 2, 5, 7); 15 (sem 7); 17 (sem 2, 5, 7); 19 (sem 2, 7); 20 (sem 2); 21 (sem 7); 22 (sem 2); 23 (sem 22, 25, 27); 24 (sem 2); 26 (sem 2); 27 (sem 2, 7); 28 (sem 5, 7); 30 (sem 22, 23, 25); 31 (sem 7, 22, 25, 27); 32 (sem 7); 33 (sem 5); 34 (sem 27); 38 (sem 22); 39 (sem 2, 5, 7); 40 (sem 22, 27); 41 (sem 2); 44 (sem 7); 45 (sem 5, 27); 46 (sem 2, 5, 7); 47 (sem 7); 48 (sem 2, 7, 25); 49 (sem 2); 50 (sem 5, 7); 51 (sem 5, 7, 22)
-* **Isaías**: 5 (sem 2); 14 (sem 7); 25 (sem 2); 26 (sem 2, 7)
+* **Isaías**: 5 (sem 2); 9 (sem 16); 14 (sem 7); 25 (sem 2); 26 (sem 2, 7)
 * **Jeremias**: 1 (sem 15); 18 (sem 5); 42 (sem 4)
 * **Ezequiel**: 2 (sem 4); 29 (sem 2); 36 (sem 23)
 * **Mateus**: 9 (sem 34)

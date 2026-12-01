@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { chromium, expect, test } from '@playwright/test';
+import { type BrowserContext, chromium, expect, test } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ test.describe('Motor bíblico (G3)', () => {
   test('instala a Bíblia completa e confirma o uso offline', async ({ page }) => {
     await page.goto('/');
     await waitForBibleReady(page);
-    await expect(page.getByTestId('bible-counts')).toContainText('73 livros · 1.334 capítulos · 35.594 versículos');
+    await expect(page.getByTestId('bible-counts')).toContainText('73 livros · 1.334 capítulos · 35.591 versículos');
     await expect(page.getByTestId('check-bible')).toHaveAttribute('data-state', 'ok');
     await expect(page.getByTestId('check-shell')).toHaveAttribute('data-state', 'ok');
   });
@@ -116,9 +116,10 @@ test.describe('Offline após fechar o navegador (roteiro obrigatório)', () => {
     test.skip(testInfo.project.name !== 'desktop', 'executado uma vez (contexto persistente próprio)');
     test.setTimeout(180_000);
     const userDataDir = mkdtempSync(join(tmpdir(), 'biblia-diaria-e2e-'));
+    let context: BrowserContext | undefined;
     try {
       // 1–3. Abre com internet e aguarda a instalação dos dados.
-      let context = await chromium.launchPersistentContext(userDataDir, { baseURL, viewport: { width: 1280, height: 800 } });
+      context = await chromium.launchPersistentContext(userDataDir, { baseURL, viewport: { width: 1280, height: 800 } });
       let page = context.pages()[0] ?? (await context.newPage());
       await page.goto('/');
       await waitForBibleReady(page);
@@ -140,11 +141,34 @@ test.describe('Offline após fechar o navegador (roteiro obrigatório)', () => {
       await page.getByRole('button', { name: 'Versículo 16', exact: true }).click();
       await page.getByTestId('read-selection').click();
       await expect(page.locator('#v16')).toContainText('Porque Deus amou');
+      await page.waitForTimeout(4_500); // tempo mínimo para contar como lida
+
+      // 8. Leitura do dia e sorteio de passagem, sem internet.
+      await page.goto('/diaria');
+      await expect(page.getByTestId('daily-recorded')).toBeVisible({ timeout: 10_000 });
+      await page.goto('/aleatorio?modo=trecho');
+      await page.getByTestId('draw').click();
+      await expect(page.getByTestId('random-ref')).toHaveText(/^.+ \d+:\d+-\d+$/);
+      await expect(page.getByTestId('passage-text').locator('p').first()).toBeVisible();
+      await page.waitForTimeout(4_500);
+
+      // 12. Consulta o histórico, sem internet.
+      await page.goto('/historico');
+      await expect(page.getByTestId('stat-readings')).toHaveText('3');
+      await expect(page.getByTestId('history-day')).toContainText('João 3:16');
+      await expect(page.getByTestId('history-day')).toContainText('Aleatória');
       await page.goto('/offline');
       await expect(page.getByRole('heading', { name: 'Aplicativo pronto para uso offline!' })).toBeVisible();
       await context.close();
     } finally {
-      rmSync(userDataDir, { recursive: true, force: true });
+      // Fecha o navegador antes de apagar o perfil (no Windows, arquivos abertos impedem a remoção)
+      // e não deixa a limpeza esconder a falha original do teste.
+      await context?.close().catch(() => undefined);
+      try {
+        rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+      } catch {
+        /* pasta temporária: o sistema a remove depois */
+      }
     }
   });
 });

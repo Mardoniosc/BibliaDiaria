@@ -29,6 +29,9 @@ test.describe('Smoke: layout e navegação', () => {
 
   test('navega pelos destinos principais', async ({ page, isMobile }) => {
     await page.goto('/');
+    // Espera o app inicializar antes de clicar (sob carga, o primeiro clique podia se perder).
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
     const nav = page.locator(isMobile ? 'app-bottom-navigation nav' : 'app-side-navigation nav');
     const destinations: [string, RegExp, string][] = [
       ['Bíblia', /\/biblia$/, 'Bíblia'],

@@ -21,6 +21,7 @@ import {
   type BibleManifestBook,
 } from '../../src/app/core/models/bible-data-file.model.ts';
 import type { ErrataFile } from './errata.ts';
+import { validateDailyPlan } from './daily-plan-check.ts';
 import { runPipeline, type PipelineResult } from './pipeline.ts';
 import { SANITIZE_RULES } from './sanitize.ts';
 
@@ -181,6 +182,10 @@ function report(result: PipelineResult, manifest: BibleManifest, errata: ErrataF
 export function buildBible(): BibleManifest {
   const { source, list, errata } = loadInputs();
   const result = runPipeline(source, list, errata);
+  const planErrors = validateDailyPlan(result.books);
+  if (planErrors.length > 0) {
+    throw new Error(`Programação diária inválida:\n  ${planErrors.join('\n  ')}`);
+  }
   const manifest = emit(result);
   mkdirSync(dirname(REPORT), { recursive: true });
   writeFileSync(REPORT, report(result, manifest, errata), 'utf8');

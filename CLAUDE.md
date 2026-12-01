@@ -5,6 +5,8 @@
 - PrimeNG NÃO é usado (licença comercial desde 21.1). Use Angular CDK + Tailwind.
 - Ícones: `<app-icon name="kebab-name" />` com dados do pacote `lucide` registrados em `src/app/shared/icons.ts` (não usar `@lucide/angular`: infla o bundle inicial).
 - Dados bíblicos: nunca editar `data-source/`; correções vão em `tools/bible/errata.json` ou `sanitize.ts`. Rodar `npm run test:tools` após mudar.
+- Programação da leitura do dia: `src/app/core/data/daily-plan.ts`, entradas `[referência, âncora]` na numeração desta tradução (Salmos pela Vulgata). O build valida cada entrada contra o texto; mudou a lista, incremente `DAILY_PLAN_VERSION`.
+- Hora e aleatoriedade em serviços: injete `CLOCK` / `RANDOM_SOURCE` (`core/utils/clock.ts`) em vez de usar `Date.now()`/`Math.random()` direto, para manter os testes determinísticos.
 - `app-db.ts` não pode importar Angular (é usado no Web Worker); o token DI fica em `app-db.token.ts`.
 - Tokens de cor semânticos do Tailwind: `canvas`, `surface`, `surface-2`, `ink`, `muted`, `line`, `brand`, `accent`, `accent-ink`.
 - IndexedDB via `APP_DB` (Dexie). Mudanças de esquema: nova entrada em `core/db/migrations.ts` + teste.
