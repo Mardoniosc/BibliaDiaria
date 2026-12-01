@@ -72,9 +72,14 @@ src/app/
                            leitor, imagem, favoritos, histórico, anotações, busca, ajustes, offline
   layout/  shared/         estrutura, navegação, componentes, diálogos, ícones
 e2e/                       testes Playwright
-deploy/                    configurações prontas: Netlify, Vercel, GitHub Pages, Nginx, Apache
+.github/workflows/         publicação automática no GitHub Pages a cada push na master
+deploy/                    configurações prontas: Netlify, Vercel, Nginx, Apache
 docs/                      relatórios de cada etapa e guias
 ```
+
+## Publicação automática (GitHub Pages)
+
+Cada push na branch `master` roda os testes e, se todos passarem, publica o app no GitHub Pages (`.github/workflows/deploy-pages.yml`). Para ativar, abra **Settings → Pages → Source: GitHub Actions** no repositório. Detalhes e limitações estão no [guia de publicação](docs/guia-publicacao.md#31-github-pages-publicação-automática-a-cada-push). Leia antes o aviso de direitos autorais.
 
 ## Documentação
 

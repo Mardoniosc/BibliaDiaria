@@ -1,0 +1,74 @@
+# Publica o app no GitHub Pages a cada push na branch master.
+#
+# Configuração única no GitHub: Settings → Pages → Build and deployment →
+# Source: "GitHub Actions".
+#
+# Endereço: https://<usuario>.github.io/<repositorio>/
+# (num repositório "<usuario>.github.io", o app fica na raiz do domínio).
+#
+# ATENÇÃO (direitos autorais): o site publicado é público. A tradução do
+# Pe. Matos Soares só entra em domínio público em 2028-01-01 — veja
+# docs/guia-publicacao.md antes de ativar o Pages.
+
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Uma publicação por vez; um push novo cancela a publicação anterior ainda em andamento.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Testar e gerar o build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes dos dados bíblicos
+        run: npm run test:tools
+
+      - name: Testes unitários e de integração
+        run: npm run test:ci
+
+      - name: Build de produção (base href do Pages)
+        run: |
+          REPO="${{ github.event.repository.name }}"
+          if [[ "$REPO" == *.github.io ]]; then BASE="/"; else BASE="/$REPO/"; fi
+          echo "Base href: $BASE"
+          npm run build -- --base-href "$BASE"
+
+      - name: Fallback de SPA (links diretos como /biblia/jo/3)
+        run: cp dist/biblia-diaria/browser/index.html dist/biblia-diaria/browser/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/biblia-diaria/browser
+
+  deploy:
+    name: Publicar
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

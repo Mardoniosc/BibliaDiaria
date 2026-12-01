@@ -71,10 +71,34 @@ O app não usa cookies, rastreamento, CDN nem APIs externas. Todos os dados pess
 |---|---|---|
 | **Netlify** | `deploy/netlify.toml` | Copie para a raiz do repositório como `netlify.toml`. O Netlify roda o build e publica com fallback, cabeçalhos e compressão automática. |
 | **Vercel** | `deploy/vercel.json` | Copie para a raiz como `vercel.json` e importe o repositório na Vercel. A compressão é automática. |
-| **GitHub Pages** | `deploy/github-pages.yml` | Copie para `.github/workflows/deploy-pages.yml`. Em *Settings → Pages*, escolha *GitHub Actions*. O workflow roda os testes, compila com o base href do repositório e cria o `404.html` para as rotas da SPA. *Limitação:* o Pages não aceita cabeçalhos próprios (cache de 10 min), então uma atualização pode levar até cerca de 10 minutos para ser notada. A compressão gzip é automática. |
+| **GitHub Pages** | `.github/workflows/deploy-pages.yml` (**já ativo**) | Publica a cada push na `master`; veja a seção 3.1. |
 | **Nginx** | `deploy/nginx.conf` | Bloco `server` completo: HTTPS, compressão, cabeçalhos, fallback e redirecionamento de HTTP para HTTPS. |
 | **Apache** | `deploy/apache.htaccess` | Copie como `.htaccess` para a pasta publicada. Requer `mod_rewrite`, `mod_headers` e `mod_deflate`/`mod_brotli`. |
 | **Outras** (Cloudflare Pages, Firebase Hosting, S3+CloudFront…) | — | Reproduza as regras da seção 2: fallback para `index.html`, os dois grupos de cache e a compressão. |
+
+### 3.1 GitHub Pages: publicação automática a cada push
+
+O workflow `.github/workflows/deploy-pages.yml` já está no repositório. A cada **push na branch `master`**, ele:
+
+1. instala as dependências (`npm ci`);
+2. roda `npm run test:tools` e `npm run test:ci`. **Se algum teste falhar, nada é publicado**;
+3. gera o build com o base href do repositório: `/<repositório>/`, ou `/` num repositório `<usuario>.github.io`;
+4. cria o `404.html`, para que links diretos como `/biblia/jo/3` funcionem;
+5. publica no GitHub Pages.
+
+Também é possível disparar uma publicação manual em **Actions → Publicar no GitHub Pages → Run workflow**.
+
+**Para ativar (uma única vez):** no GitHub, abra **Settings → Pages → Build and deployment** e, em **Source**, escolha **GitHub Actions**. A partir do próximo push, o endereço aparece no resumo da execução, em **Actions**: `https://<usuario>.github.io/<repositório>/`.
+
+**Antes de ativar**, releia o aviso de direitos autorais no início deste guia. O site publicado é **público**: no plano gratuito, o Pages só funciona em repositório público, e o próprio repositório já contém o texto da tradução em `data-source/`.
+
+**Limitações do GitHub Pages:**
+
+* não aceita cabeçalhos próprios: todos os arquivos recebem cache de 10 minutos, então uma nova versão pode levar até cerca de 10 minutos para ser notada pelo app;
+* o primeiro acesso por link direto (ex.: `/BibliaDiaria/biblia/jo/3`) responde com status 404, mas o app abre normalmente;
+* a compressão gzip é automática.
+
+O comportamento foi simulado localmente (subpasta, `404.html` com status 404 e cache de 10 min): link direto no primeiro acesso, "pronto para uso offline", e leitura e busca sem internet funcionaram.
 
 ## 4. Depois de publicar: checklist
 
