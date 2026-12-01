@@ -1,0 +1,182 @@
+/*
+ * Bíblia Diária — estilos globais
+ * Fontes auto-hospedadas (OFL, @fontsource): nenhuma dependência de CDN.
+ * Apenas o subconjunto "latin" (suficiente para o português) é importado,
+ * exceto a Inter variável, cujo CSS usa unicode-range.
+ */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource/lora/latin-400.css';
+@import '@fontsource/lora/latin-400-italic.css';
+@import '@fontsource/lora/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-700.css';
+@import '@fontsource/eb-garamond/latin-400.css';
+@import '@fontsource/eb-garamond/latin-400-italic.css';
+@import '@fontsource/playfair-display/latin-400.css';
+@import '@fontsource/playfair-display/latin-700.css';
+@import '@fontsource/montserrat/latin-400.css';
+@import '@fontsource/montserrat/latin-600.css';
+
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant sepia (&:where([data-theme='sepia'], [data-theme='sepia'] *));
+
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+
+  /* Paleta fixa da marca */
+  --color-navy-50: #eef1f7;
+  --color-navy-100: #d5dcea;
+  --color-navy-200: #aab8d4;
+  --color-navy-300: #7c90b9;
+  --color-navy-400: #50689b;
+  --color-navy-500: #34497a;
+  --color-navy-600: #26375f;
+  --color-navy-700: #1b2a4a;
+  --color-navy-800: #142039;
+  --color-navy-900: #0d1628;
+  --color-navy-950: #080e1b;
+
+  --color-gold-50: #fbf7ec;
+  --color-gold-100: #f4eacd;
+  --color-gold-200: #e9d49b;
+  --color-gold-300: #ddbc69;
+  --color-gold-400: #d1a648;
+  --color-gold-500: #c9a24b;
+  --color-gold-600: #a47f2f;
+  --color-gold-700: #7d5f22;
+  --color-gold-800: #5c4519;
+  --color-gold-900: #3d2e11;
+}
+
+/* Tokens semânticos dependentes do tema (bg-canvas, text-ink, border-line…) */
+@theme inline {
+  --color-canvas: var(--app-canvas);
+  --color-surface: var(--app-surface);
+  --color-surface-2: var(--app-surface-2);
+  --color-ink: var(--app-ink);
+  --color-muted: var(--app-muted);
+  --color-line: var(--app-line);
+  --color-brand: var(--app-brand);
+  --color-brand-ink: var(--app-brand-ink);
+  --color-accent: var(--app-accent);
+  --color-accent-ink: var(--app-accent-ink);
+  --color-focus: var(--app-focus);
+  --color-danger: var(--app-danger);
+  --color-success: var(--app-success);
+}
+
+:root {
+  color-scheme: light;
+  --app-canvas: #faf7f0;
+  --app-surface: #ffffff;
+  --app-surface-2: #f3eee3;
+  --app-ink: #1b2233;
+  --app-muted: #5a6274;
+  --app-line: #e4ddcd;
+  --app-brand: #1b2a4a;
+  --app-brand-ink: #ffffff;
+  --app-accent: #c9a24b;
+  --app-accent-ink: #7d5f22;
+  --app-focus: #34497a;
+  --app-danger: #b42318;
+  --app-success: #1f7a4d;
+
+  /* Preferências de leitura (atualizadas pelo SettingsService) */
+  --reader-font-size: 19px;
+  --reader-line-height: 1.75;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --app-canvas: #0d1424;
+  --app-surface: #152039;
+  --app-surface-2: #1c2948;
+  --app-ink: #ece6d8;
+  --app-muted: #a7afc2;
+  --app-line: #26365a;
+  --app-brand: #d9b45a;
+  --app-brand-ink: #0d1424;
+  --app-accent: #d9b45a;
+  --app-accent-ink: #e6c77d;
+  --app-focus: #e6c77d;
+  --app-danger: #f97066;
+  --app-success: #4ade80;
+}
+
+[data-theme='sepia'] {
+  color-scheme: light;
+  --app-canvas: #f4ecd8;
+  --app-surface: #fbf5e6;
+  --app-surface-2: #ede2c8;
+  --app-ink: #3b2f20;
+  --app-muted: #6b5a43;
+  --app-line: #dccdab;
+  --app-brand: #5c4519;
+  --app-brand-ink: #fbf5e6;
+  --app-accent: #a47f2f;
+  --app-accent-ink: #5c4519;
+  --app-focus: #5c4519;
+  --app-danger: #9b2c1f;
+  --app-success: #2f6b3d;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--app-canvas);
+    color: var(--app-ink);
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--app-focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Utilitários de componente (Tailwind 4: @utility permite @apply e variantes). */
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand text-brand-ink hover:opacity-90;
+}
+@utility btn-secondary {
+  @apply btn border border-line bg-surface text-ink hover:bg-surface-2;
+}
+@utility btn-ghost {
+  @apply btn text-ink hover:bg-surface-2;
+}
+@utility card {
+  @apply rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)];
+}
+@utility icon-btn {
+  @apply inline-flex size-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-2;
+}
+@utility sr-only-focusable {
+  &:not(:focus):not(:focus-within) {
+    @apply sr-only;
+  }
+}
