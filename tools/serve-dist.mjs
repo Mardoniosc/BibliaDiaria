@@ -7,8 +7,15 @@
  * - Serve dist/biblia-diaria/browser
  * - Fallback de SPA: rotas sem extensão retornam index.html
  * - Cabeçalhos de cache equivalentes aos recomendados para produção
+ *
+ * Apenas para os testes E2E (variável E2E_HOOKS=1): requisições com o cookie
+ * "bd-e2e-release=<nome>" recebem uma "nova versão" do app — index.html com
+ * <meta name="bd-build" content="<nome>"> e o ngsw.json com o hash SHA-1
+ * correspondente —, simulando uma publicação real apenas para aquele
+ * navegador de teste (sem afetar os demais testes em paralelo).
  */
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +38,26 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const NO_CACHE = new Set(['/index.html', '/ngsw.json', '/ngsw-worker.js', '/sw.js', '/safety-worker.js', '/manifest.webmanifest']);
+const NO_CACHE = new Set(['/index.html', '/ngsw.json', '/ngsw-worker.js', '/sw.js', '/reminder-sw.js', '/safety-worker.js', '/manifest.webmanifest']);
+
+const E2E_HOOKS = process.env.E2E_HOOKS === '1';
+
+/** Nome da "versão nova" pedida pelo teste (cookie), ou null. */
+function e2eRelease(req) {
+  if (!E2E_HOOKS) return null;
+  const m = /(?:^|;\s*)bd-e2e-release=([a-z0-9-]{1,20})/.exec(req.headers.cookie ?? '');
+  return m ? m[1] : null;
+}
+
+function releasedIndex(name) {
+  return readFileSync(join(root, 'index.html'), 'utf8').replace('</head>', `<meta name="bd-build" content="${name}"></head>`);
+}
+
+function releasedManifest(name) {
+  const manifest = JSON.parse(readFileSync(join(root, 'ngsw.json'), 'utf8'));
+  manifest.hashTable['/index.html'] = createHash('sha1').update(releasedIndex(name)).digest('hex');
+  return JSON.stringify(manifest);
+}
 
 if (!existsSync(join(root, 'index.html'))) {
   console.error(`Build não encontrado em ${root}. Rode "npm run build" antes.`);
@@ -60,6 +86,12 @@ createServer((req, res) => {
     'Cache-Control': NO_CACHE.has(pathname) ? 'no-cache' : 'public, max-age=31536000, immutable',
     'X-Content-Type-Options': 'nosniff',
   };
+  const release = e2eRelease(req);
+  if (release && (pathname === '/index.html' || pathname === '/ngsw.json')) {
+    res.writeHead(200, { ...headers, 'Cache-Control': 'no-cache' });
+    res.end(pathname === '/index.html' ? releasedIndex(release) : releasedManifest(release));
+    return;
+  }
   res.writeHead(200, headers);
   if (req.method === 'HEAD') {
     res.end();

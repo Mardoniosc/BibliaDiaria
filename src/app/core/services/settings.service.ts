@@ -45,6 +45,11 @@ export class SettingsService {
     await this.db.settings.put(next);
   }
 
+  /** Relê as configurações do banco (ex.: após restaurar um backup). */
+  reload(): Promise<void> {
+    return this.load();
+  }
+
   setTheme(theme: AppTheme): Promise<void> {
     return this.update({ theme });
   }

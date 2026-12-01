@@ -1,6 +1,7 @@
-import { Component, effect, inject, OnInit } from '@angular/core';
+import { Component, effect, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import {
   APP_THEMES,
@@ -8,11 +9,14 @@ import {
   FONT_SIZE_RANGE,
   LINE_HEIGHT_RANGE,
 } from '../../core/models/user-settings.model';
+import { InstallService } from '../../core/services/install.service';
 import { OfflineService } from '../../core/services/offline.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { formatBytes, StorageService } from '../../core/services/storage.service';
 import { PageHeader } from '../../shared/components/page-header';
 import { AppIcon } from '../../shared/components/icon';
+import { BackupSettings } from './backup-settings';
+import { ReminderSettings } from './reminder-settings';
 
 const THEME_INFO: Record<AppTheme, { label: string; swatch: string; ink: string }> = {
   light: { label: 'Claro', swatch: '#faf7f0', ink: '#1b2233' },
@@ -29,9 +33,9 @@ const SW_LABEL = {
 
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, PageHeader, AppIcon],
+  imports: [ReactiveFormsModule, RouterLink, PageHeader, AppIcon, ReminderSettings, BackupSettings],
   template: `
-    <app-page-header title="Ajustes" subtitle="Aparência da leitura e informações do aplicativo." />
+    <app-page-header title="Ajustes" subtitle="Aparência, lembrete, backup e informações do aplicativo." />
 
     <form [formGroup]="form" class="space-y-6" (submit)="$event.preventDefault()">
       <fieldset class="card p-5">
@@ -102,8 +106,40 @@ const SW_LABEL = {
       </section>
     </form>
 
+    <app-reminder-settings class="mt-6" />
+    <app-backup-settings class="mt-6" />
+
     <section class="card mt-6 space-y-2 p-5 text-sm" aria-labelledby="app-titulo">
       <h2 id="app-titulo" class="mb-2 font-semibold text-ink">Aplicativo</h2>
+      <div class="flex flex-wrap items-center justify-between gap-2" data-testid="install-row">
+        <span class="text-muted">Instalação</span>
+        @if (install.installed()) {
+          <span class="text-ink">Instalado neste aparelho</span>
+        } @else if (install.canInstall()) {
+          <button type="button" class="btn-primary min-h-9 px-3" (click)="installApp()" data-testid="install-app">
+            <app-icon name="download" [size]="16" /> Instalar aplicativo
+          </button>
+        } @else if (install.platform === 'ios') {
+          <span class="text-right text-ink">No Safari: Compartilhar → “Adicionar à Tela de Início”</span>
+        } @else {
+          <span class="text-right text-ink">No menu do navegador: “Instalar aplicativo”</span>
+        }
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-muted">Atualizações</span>
+        @if (offline.updateReady()) {
+          <button type="button" class="btn-primary min-h-9 px-3" (click)="offline.applyUpdate()" data-testid="apply-update">
+            <app-icon name="refresh-cw" [size]="16" /> Atualizar para a nova versão
+          </button>
+        } @else {
+          <button type="button" class="btn-secondary min-h-9 px-3" (click)="checkUpdates()" [disabled]="!offline.online()" data-testid="check-updates">
+            Verificar atualizações
+          </button>
+        }
+      </div>
+      @if (updateMessage()) {
+        <p class="text-right text-muted" role="status" data-testid="update-message">{{ updateMessage() }}</p>
+      }
       <p class="flex justify-between gap-4">
         <span class="text-muted">Service Worker</span>
         <span class="text-ink" data-testid="sw-status">{{ swLabel[offline.serviceWorker()] }}</span>
@@ -122,6 +158,10 @@ const SW_LABEL = {
           storage.persisted() === null ? 'Desconhecido' : storage.persisted() ? 'Concedido' : 'Não concedido'
         }}</span>
       </p>
+      <p class="flex justify-between gap-4">
+        <span class="text-muted">Uso offline</span>
+        <a routerLink="/offline" class="font-semibold text-accent-ink underline-offset-4 hover:underline">Ver status</a>
+      </p>
       <p class="pt-3 text-xs text-muted">
         Texto bíblico: tradução do Pe. Manuel de Matos Soares (1956). Seus dados ficam somente neste dispositivo.
       </p>
@@ -132,6 +172,8 @@ export class SettingsPage implements OnInit {
   private readonly settings = inject(SettingsService);
   protected readonly storage = inject(StorageService);
   protected readonly offline = inject(OfflineService);
+  protected readonly install = inject(InstallService);
+  protected readonly updateMessage = signal('');
 
   protected readonly themes = APP_THEMES;
   protected readonly themeInfo = THEME_INFO;
@@ -162,6 +204,17 @@ export class SettingsPage implements OnInit {
 
   ngOnInit(): void {
     void this.storage.refresh();
+  }
+
+  protected async checkUpdates(): Promise<void> {
+    this.updateMessage.set('Procurando…');
+    const found = await this.offline.checkForUpdate();
+    this.updateMessage.set(found ? 'Nova versão baixada e pronta para usar.' : 'Você já está na versão mais recente.');
+  }
+
+  protected async installApp(): Promise<void> {
+    const outcome = await this.install.install();
+    if (outcome === 'accepted') this.updateMessage.set('Aplicativo instalado.');
   }
 
   protected storageUsage(): string {

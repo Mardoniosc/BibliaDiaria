@@ -16,6 +16,8 @@ export const META_KEYS = {
   recentRandom: 'recentRandom',
   /** Índice de busca construído para uma versão dos dados (SearchIndexInfo). */
   searchIndex: 'searchIndex',
+  /** Data (YYYY-MM-DD) do último lembrete diário exibido (também gravada pelo Service Worker). */
+  lastReminder: 'lastReminder',
 } as const;
 
 /** Resumo do índice de busca (gravado só depois de concluído). */

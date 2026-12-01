@@ -11,6 +11,8 @@ import {
   READING_TYPE_LABELS,
   ReadingHistoryService,
 } from '../../core/services/reading-history.service';
+import { REMINDER_BODY } from '../../core/reminder/reminder-logic';
+import { ReminderService } from '../../core/services/reminder.service';
 import { SharingService } from '../../core/services/sharing.service';
 import { CLOCK } from '../../core/utils/clock';
 import { greetingFor, longDatePtBr } from '../../core/utils/date-local';
@@ -33,6 +35,14 @@ const EXCERPT_MAX = 320;
       <h1 id="saudacao" class="font-display text-4xl font-semibold leading-tight text-ink">{{ greeting }}!</h1>
       <p class="mt-1 text-lg text-muted">Alimente sua fé diariamente.</p>
     </section>
+
+    @if (reminder.due() && !stats.value()?.readToday) {
+      <div class="card mb-4 flex flex-wrap items-center gap-3 border-accent p-4" role="status" data-testid="reminder-banner">
+        <app-icon name="calendar-heart" [size]="24" class="shrink-0 text-accent-ink" />
+        <p class="min-w-0 flex-1 text-ink">{{ reminderText }}</p>
+        <a routerLink="/diaria" class="btn-primary">Ler agora</a>
+      </div>
+    }
 
     <section
       aria-labelledby="leitura-do-dia"
@@ -169,6 +179,8 @@ export class DashboardPage {
   private readonly dailyService = inject(DailyReadingService);
   private readonly history = inject(ReadingHistoryService);
   private readonly sharing = inject(SharingService);
+  protected readonly reminder = inject(ReminderService);
+  protected readonly reminderText = REMINDER_BODY;
   private readonly favoritesService = inject(FavoritesService);
   private readonly now = new Date(inject(CLOCK)());
 

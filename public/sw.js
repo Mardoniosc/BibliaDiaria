@@ -5,9 +5,9 @@
  * cuida do cache do app shell, dos assets e das atualizações de versão.
  * Este arquivo existe para acrescentar comportamentos que o ngsw não oferece
  * (lembretes diários via Periodic Background Sync e clique em notificações),
- * implementados no G7.
+ * implementados no G7 (veja reminder-sw.js).
  */
-importScripts('./ngsw-worker.js');
+importScripts('./ngsw-worker.js', './reminder-sw.js');
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

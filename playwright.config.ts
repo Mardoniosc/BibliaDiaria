@@ -27,6 +27,8 @@ export default defineConfig({
   ],
   webServer: {
     command: `node tools/serve-dist.mjs ${PORT}`,
+    // Habilita a simulação de "nova versão publicada" usada no teste de atualização.
+    env: { E2E_HOOKS: '1' },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env['CI'],
     timeout: 30_000,

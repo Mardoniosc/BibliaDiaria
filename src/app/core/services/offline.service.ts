@@ -3,9 +3,11 @@ import { SwUpdate } from '@angular/service-worker';
 
 export type ServiceWorkerStatus = 'unsupported' | 'disabled' | 'installing' | 'active';
 
+/** Intervalo entre verificações de nova versão do app. */
+const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
+
 /**
- * Estado de conectividade e do Service Worker.
- * (No G3 passa a expor também o estado da instalação dos dados bíblicos.)
+ * Estado de conectividade, do Service Worker e das atualizações do app.
  */
 @Service()
 export class OfflineService {
@@ -37,7 +39,29 @@ export class OfflineService {
       const sub = this.swUpdate.versionUpdates.subscribe((event) => {
         if (event.type === 'VERSION_READY') this.updateReadyState.set(true);
       });
-      destroyRef.onDestroy(() => sub.unsubscribe());
+      // Estado irrecuperável (ex.: arquivos da versão em uso removidos do servidor): recarregar resolve.
+      const broken = this.swUpdate.unrecoverable.subscribe(() => this.updateReadyState.set(true));
+      // Procura nova versão ao abrir, periodicamente e ao voltar para o app.
+      void this.checkForUpdate();
+      const interval = setInterval(() => void this.checkForUpdate(), UPDATE_CHECK_MS);
+      const onVisible = () => document.visibilityState === 'visible' && void this.checkForUpdate();
+      document.addEventListener('visibilitychange', onVisible);
+      destroyRef.onDestroy(() => {
+        sub.unsubscribe();
+        broken.unsubscribe();
+        clearInterval(interval);
+        document.removeEventListener('visibilitychange', onVisible);
+      });
+    }
+  }
+
+  /** Pergunta ao Service Worker se há uma nova versão (true = nova versão baixada). */
+  async checkForUpdate(): Promise<boolean> {
+    if (!this.swUpdate.isEnabled || !this.onlineState()) return false;
+    try {
+      return await this.swUpdate.checkForUpdate();
+    } catch {
+      return false;
     }
   }
 
@@ -64,8 +88,13 @@ export class OfflineService {
 
   /** Ativa a nova versão e recarrega a página. */
   async applyUpdate(): Promise<void> {
-    if (!this.swUpdate.isEnabled) return;
-    await this.swUpdate.activateUpdate();
+    if (this.swUpdate.isEnabled) {
+      try {
+        await this.swUpdate.activateUpdate();
+      } catch {
+        // Mesmo sem ativar (estado irrecuperável), recarregar busca a versão atual.
+      }
+    }
     document.location.reload();
   }
 

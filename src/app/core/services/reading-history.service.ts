@@ -79,6 +79,11 @@ export class ReadingHistoryService {
   /** Muda a cada gravação; telas o usam para recarregar. */
   readonly changes = this.revision.asReadonly();
 
+  /** Avisa as telas de que os dados mudaram por fora (ex.: restauração de backup). */
+  notifyChanged(): void {
+    this.revision.update((n) => n + 1);
+  }
+
   today(): string {
     return localDateKey(new Date(this.clock()));
   }

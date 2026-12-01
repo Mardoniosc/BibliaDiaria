@@ -25,6 +25,13 @@ export class BibleReaderService {
       .catch(() => undefined);
   }
 
+  /** Relê a posição gravada (ex.: após restaurar um backup). */
+  async reload(): Promise<void> {
+    const rec = await this.db.meta.get(META_KEYS.lastPosition);
+    const pos = rec?.value as ReadingPosition | undefined;
+    this.positionState.set(pos && getCatalogBook(pos.bookId) ? pos : null);
+  }
+
   /** Registra a posição (gravação agrupada para não escrever a cada rolagem). */
   savePosition(bookId: string, chapter: number, verse: number, delayMs = 400): void {
     const pos: ReadingPosition = { bookId, chapter, verse, updatedAt: Date.now() };
