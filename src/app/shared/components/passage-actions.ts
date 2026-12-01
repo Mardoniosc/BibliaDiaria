@@ -1,15 +1,17 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { BibleVerseRecord } from '../../core/models/bible-verse.model';
 import type { PassageRef } from '../../core/models/passage-ref.model';
+import { FavoritesService } from '../../core/services/favorites.service';
 import { SharingService } from '../../core/services/sharing.service';
 import { formatVerseRange, passageShareText, refToSlug } from '../../core/utils/passage-format';
 import { AppIcon } from './icon';
 
 /**
- * Ações de uma passagem: abrir no leitor, copiar e compartilhar o texto com a
- * referência. Ações extras podem ser projetadas no início (ng-content).
+ * Ações de uma passagem: abrir no leitor, criar imagem, favoritar, copiar e
+ * compartilhar o texto com a referência. Ações extras podem ser projetadas no
+ * início (ng-content).
  */
 @Component({
   selector: 'app-passage-actions',
@@ -30,6 +32,16 @@ import { AppIcon } from './icon';
         <app-icon name="image" [size]="18" />
         Criar imagem
       </a>
+      <button
+        type="button"
+        class="btn-ghost"
+        [attr.aria-pressed]="favorite()"
+        (click)="toggleFavorite()"
+        data-testid="toggle-favorite"
+      >
+        <app-icon name="heart" [size]="18" [class]="favorite() ? 'text-danger [&_svg]:fill-current' : ''" />
+        {{ favorite() ? 'Favoritado' : 'Favoritar' }}
+      </button>
       <button type="button" class="btn-ghost" (click)="copy()">
         <app-icon name="copy" [size]="18" />
         Copiar
@@ -45,6 +57,7 @@ import { AppIcon } from './icon';
 })
 export class PassageActions {
   private readonly sharing = inject(SharingService);
+  private readonly favorites = inject(FavoritesService);
 
   readonly passage = input.required<PassageRef>();
   readonly verses = input.required<readonly BibleVerseRecord[]>();
@@ -62,6 +75,17 @@ export class PassageActions {
   });
 
   protected readonly imageParams = computed(() => ({ p: refToSlug(this.passage()), origem: this.origin() ?? null }));
+
+  private readonly favoriteState = resource({
+    params: () => ({ ref: this.passage(), verses: this.verses(), v: this.favorites.changes() }),
+    loader: ({ params }) => this.favorites.isFavorite(params.ref, params.verses),
+  });
+  protected readonly favorite = computed(() => this.favoriteState.value() === true);
+
+  protected async toggleFavorite(): Promise<void> {
+    const added = await this.favorites.toggle(this.passage(), this.verses());
+    this.flash(added ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.');
+  }
 
   private text(): string {
     return passageShareText(this.passage(), this.verses());

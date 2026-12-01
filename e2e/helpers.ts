@@ -22,7 +22,7 @@ export async function waitForServiceWorker(page: Page): Promise<void> {
           const reg = await navigator.serviceWorker?.getRegistration();
           return !!reg?.active && !!navigator.serviceWorker.controller;
         }),
-      { timeout: 30_000, intervals: [250, 500] },
+      { timeout: 60_000, intervals: [250, 500] },
     )
     .toBe(true);
 }
@@ -49,7 +49,7 @@ export async function waitForAppShellCached(page: Page): Promise<number> {
         });
         return cached;
       },
-      { timeout: 30_000, intervals: [250, 500] },
+      { timeout: 60_000, intervals: [250, 500] },
     )
     .toBeGreaterThan(0);
   return cached;

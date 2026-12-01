@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { BibleInstallService } from '../../core/services/bible-install.service';
 import { OfflineService } from '../../core/services/offline.service';
+import { SearchService } from '../../core/services/search.service';
 import { formatBytes, StorageService } from '../../core/services/storage.service';
 import { InstallProgress } from '../../shared/components/install-progress';
 import { PageHeader } from '../../shared/components/page-header';
@@ -69,6 +70,20 @@ type CheckState = 'ok' | 'pending' | 'na';
       </div>
 
       <div class="flex items-start gap-3 p-4">
+        <span class="mt-0.5" [attr.data-state]="searchState()" data-testid="check-search">
+          @if (searchState() === 'ok') {
+            <app-icon name="circle-check" [size]="22" class="text-success" label="Concluído" />
+          } @else {
+            <app-icon name="cloud-download" [size]="22" class="text-muted" label="Pendente" />
+          }
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold text-ink">Busca offline</p>
+          <p class="text-sm text-muted">{{ searchLabel() }}</p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-3 p-4">
         <span class="mt-0.5">
           @if (storage.persisted()) {
             <app-icon name="circle-check" [size]="22" class="text-success" label="Concedido" />
@@ -113,7 +128,19 @@ export class OfflineSetupPage {
     return s && s.total > 0 && s.cached === s.total ? 'ok' : 'pending';
   });
   /** Pronto de verdade: Bíblia verificada E app shell em cache (ou SW indisponível neste ambiente). */
-  protected readonly fullyReady = computed(() => this.bibleState() === 'ok' && this.shellState() !== 'pending');
+  protected readonly search = inject(SearchService);
+  protected readonly searchState = computed<CheckState>(() => (this.search.ready() ? 'ok' : 'pending'));
+  protected readonly searchLabel = computed(() => {
+    const info = this.search.info();
+    if (this.search.ready() && info) return `Índice pronto: ${info.terms.toLocaleString('pt-BR')} palavras.`;
+    if (this.search.status() === 'building') return `Preparando o índice de busca… ${this.search.percent()}%`;
+    if (this.search.status() === 'error') return 'Não foi possível preparar a busca. Recarregue o aplicativo.';
+    return 'Será preparada assim que a Bíblia estiver instalada.';
+  });
+  /** Pronto offline só com a Bíblia verificada, o app em cache e o índice de busca construído. */
+  protected readonly fullyReady = computed(
+    () => this.bibleState() === 'ok' && this.shellState() !== 'pending' && this.searchState() === 'ok',
+  );
 
   protected readonly statusLabel = computed(() => {
     switch (this.install.status()) {

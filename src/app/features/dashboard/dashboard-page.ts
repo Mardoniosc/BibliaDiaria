@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import type { ReadingHistoryRecord } from '../../core/models/reading.model';
 import { BibleInstallService } from '../../core/services/bible-install.service';
 import { DailyReadingService } from '../../core/services/daily-reading.service';
+import type { FavoriteRecord } from '../../core/models/favorite.model';
+import { FavoritesService } from '../../core/services/favorites.service';
 import {
   EMPTY_STATS,
   READING_TYPE_LABELS,
@@ -15,7 +17,6 @@ import { greetingFor, longDatePtBr } from '../../core/utils/date-local';
 import { formatRef, formatVerseRange, passageShareText, refToSlug } from '../../core/utils/passage-format';
 import type { PassageRef } from '../../core/models/passage-ref.model';
 import { ContinueReading } from '../../shared/components/continue-reading';
-import { GatePending } from '../../shared/components/gate-pending';
 import { AppIcon } from '../../shared/components/icon';
 import { InstallProgress } from '../../shared/components/install-progress';
 import { ReadingStatsCard } from '../../shared/components/reading-stats';
@@ -25,7 +26,7 @@ const EXCERPT_MAX = 320;
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink, GatePending, InstallProgress, ContinueReading, ReadingStatsCard, AppIcon],
+  imports: [RouterLink, InstallProgress, ContinueReading, ReadingStatsCard, AppIcon],
   template: `
     <section aria-labelledby="saudacao" class="mb-6">
       <p class="text-sm text-muted first-letter:uppercase">{{ today }}</p>
@@ -130,7 +131,37 @@ const EXCERPT_MAX = 320;
       </section>
     }
 
-    <app-gate-pending gate="G6" description="Suas passagens favoritas aparecerão aqui no painel." />
+    <section aria-labelledby="favoritas" class="mb-8">
+      <div class="mb-3 flex items-baseline justify-between gap-2">
+        <h2 id="favoritas" class="font-display text-2xl font-semibold text-ink">Passagens favoritas</h2>
+        @if (favorites.value()?.length) {
+          <a routerLink="/favoritos" class="text-sm font-semibold text-accent-ink underline-offset-4 hover:underline">Ver todas</a>
+        }
+      </div>
+      @if (favorites.value()?.length) {
+        <ul class="grid gap-3 sm:grid-cols-3" data-testid="dashboard-favorites">
+          @for (f of favorites.value(); track f.id) {
+            <li>
+              <a
+                [routerLink]="['/biblia', f.bookId, f.chapter]"
+                [queryParams]="{ v: favRange(f) }"
+                class="card flex h-full flex-col gap-1 p-4 transition-colors hover:bg-surface-2"
+              >
+                <span class="flex items-center gap-1.5 text-sm font-semibold text-accent-ink">
+                  <app-icon name="heart" [size]="14" class="text-danger [&_svg]:fill-current" />
+                  {{ label(f) }}
+                </span>
+                <span class="line-clamp-3 font-serif text-sm text-ink">{{ f.text }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="card p-4 text-sm text-muted">
+          Toque no coração ao ler uma passagem para guardá-la aqui.
+        </p>
+      }
+    </section>
   `,
 })
 export class DashboardPage {
@@ -138,6 +169,7 @@ export class DashboardPage {
   private readonly dailyService = inject(DailyReadingService);
   private readonly history = inject(ReadingHistoryService);
   private readonly sharing = inject(SharingService);
+  private readonly favoritesService = inject(FavoritesService);
   private readonly now = new Date(inject(CLOCK)());
 
   protected readonly greeting = greetingFor(this.now);
@@ -167,11 +199,20 @@ export class DashboardPage {
     loader: () => this.history.list(3),
   });
 
+  protected readonly favorites = resource({
+    params: () => ({ v: this.favoritesService.changes() }),
+    loader: () => this.favoritesService.list(3),
+  });
+
+  protected favRange(f: FavoriteRecord): string {
+    return formatVerseRange(f.verseStart, f.verseEnd);
+  }
+
   protected slug(ref: PassageRef): string {
     return refToSlug(ref);
   }
 
-  protected label(r: ReadingHistoryRecord): string {
+  protected label(r: ReadingHistoryRecord | FavoriteRecord): string {
     return formatRef(r);
   }
 

@@ -2,7 +2,7 @@
 
 PWA *offline-first* de leitura bíblica diária: passagens do dia e aleatórias, Bíblia completa navegável, busca offline, favoritos, histórico, anotações e gerador de imagens com versículos. Não tem backend nem cadastro, e seus dados ficam só no dispositivo.
 
-> Em desenvolvimento por etapas (gates). Veja [G1](docs/G1-analise-e-arquitetura.md), [G2](docs/G2-relatorio.md), [G3](docs/G3-relatorio.md), [G4](docs/G4-relatorio.md), [G5](docs/G5-relatorio.md) e o [relatório dos dados bíblicos](docs/relatorio-dados.md).
+> Em desenvolvimento por etapas (gates). Veja [G1](docs/G1-analise-e-arquitetura.md), [G2](docs/G2-relatorio.md), [G3](docs/G3-relatorio.md), [G4](docs/G4-relatorio.md), [G5](docs/G5-relatorio.md), [G6](docs/G6-relatorio.md) e o [relatório dos dados bíblicos](docs/relatorio-dados.md).
 
 ## Requisitos
 

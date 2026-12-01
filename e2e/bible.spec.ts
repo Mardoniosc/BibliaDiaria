@@ -163,6 +163,25 @@ test.describe('Offline após fechar o navegador (roteiro obrigatório)', () => {
       await expect(page.getByTestId('image-ref')).toHaveText('João 3:16');
       const { buf } = await downloadPng(page);
       expect(pngSize(buf)).toEqual({ width: 1080, height: 1920 });
+
+      // 9. Busca versículos, sem internet.
+      await page.goto('/busca?q="luz do mundo"');
+      await expect(page.getByTestId('search-count')).toHaveText('3 versículos encontrados');
+
+      // 11. Favorita uma passagem, sem internet.
+      await page.goto('/biblia/sl/22');
+      await page.locator('#v1').click();
+      await page.getByTestId('selection-favorite').click();
+      await expect(page.locator('#v1').getByTestId('favorite-mark')).toBeVisible();
+
+      // 13. Cria uma anotação, sem internet.
+      await page.getByTestId('selection-annotate').click();
+      await page.getByRole('dialog').getByLabel('Sua anotação').fill('Anotação feita sem internet.');
+      await page.getByTestId('save-annotation').click();
+      await expect(page.getByTestId('annotation-note')).toContainText('Anotação feita sem internet.');
+      await page.goto('/favoritos');
+      await expect(page.getByTestId('favorite-item')).toContainText('Salmos 22:1');
+
       await page.goto('/offline');
       await expect(page.getByRole('heading', { name: 'Aplicativo pronto para uso offline!' })).toBeVisible();
       await context.close();

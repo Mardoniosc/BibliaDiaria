@@ -12,8 +12,8 @@ export interface BibleVerseRecord {
 export interface SearchTokenRecord {
   /** Termo normalizado (minúsculas, sem acentos). */
   readonly token: string;
-  /** Versículos (vid) que contêm o termo, em ordem crescente. */
-  readonly vids: readonly number[];
+  /** Versículos (vid) que contêm o termo, em ordem crescente (compacto: 4 bytes por item). */
+  readonly vids: Uint32Array;
 }
 
 const BOOK_FACTOR = 1_000_000;

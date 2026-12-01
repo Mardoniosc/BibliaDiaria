@@ -14,7 +14,17 @@ export const META_KEYS = {
   lastPosition: 'lastPosition',
   /** Últimas passagens sorteadas (slugs), para evitar repetições seguidas. */
   recentRandom: 'recentRandom',
+  /** Índice de busca construído para uma versão dos dados (SearchIndexInfo). */
+  searchIndex: 'searchIndex',
 } as const;
+
+/** Resumo do índice de busca (gravado só depois de concluído). */
+export interface SearchIndexInfo {
+  readonly dataVersion: string;
+  readonly terms: number;
+  readonly postings: number;
+  readonly builtAt: number;
+}
 
 /** Resumo da Bíblia instalada e verificada no dispositivo. */
 export interface BibleReadyInfo {

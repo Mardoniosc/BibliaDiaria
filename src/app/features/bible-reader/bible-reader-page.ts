@@ -19,12 +19,16 @@ import { FONT_SIZE_RANGE } from '../../core/models/user-settings.model';
 import { BibleDataService } from '../../core/services/bible-data.service';
 import { BibleInstallService } from '../../core/services/bible-install.service';
 import { BibleReaderService } from '../../core/services/bible-reader.service';
+import type { AnnotationRecord } from '../../core/models/annotation.model';
+import { AnnotationsService } from '../../core/services/annotations.service';
+import { FavoritesService } from '../../core/services/favorites.service';
 import { ReadingHistoryService } from '../../core/services/reading-history.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { SharingService } from '../../core/services/sharing.service';
 import { formatRef, parseVerseRange, passageShareText, refToSlug } from '../../core/utils/passage-format';
 import { InstallProgress } from '../../shared/components/install-progress';
 import { AppIcon } from '../../shared/components/icon';
+import { DialogsService } from '../../shared/dialogs/dialogs.service';
 
 @Component({
   selector: 'app-bible-reader-page',
@@ -84,8 +88,28 @@ import { AppIcon } from '../../shared/components/icon';
               (keydown.enter)="toggle(verse.verse)"
               (keydown.space)="$event.preventDefault(); toggle(verse.verse)"
             >
-              <sup class="mr-1 select-none font-sans text-[0.65em] font-semibold text-accent-ink">{{ verse.verse }}</sup>{{ verse.text }}
+              <sup class="mr-1 select-none font-sans text-[0.65em] font-semibold text-accent-ink">{{ verse.verse }}</sup>
+              @if (marks().favorites.has(verse.verse)) {
+                <app-icon name="heart" [size]="14" class="mr-1 inline-block align-baseline text-danger [&_svg]:fill-current" data-testid="favorite-mark" />
+                <span class="sr-only">(favorito)</span>
+              }{{ verse.text }}
             </p>
+            @for (note of marks().notesAfter.get(verse.verse) ?? []; track note.id) {
+              <aside
+                class="my-2 ml-4 flex items-start gap-2 rounded-xl border-l-4 border-accent bg-surface-2 p-3 font-sans text-sm text-ink"
+                [attr.aria-label]="'Anotação sobre ' + label(note)"
+                data-testid="annotation-note"
+              >
+                <app-icon name="notebook-pen" [size]="16" class="mt-0.5 shrink-0 text-accent-ink" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-accent-ink">Minha anotação · {{ label(note) }}</p>
+                  <p class="line-clamp-4 whitespace-pre-line">{{ note.content }}</p>
+                </div>
+                <button type="button" class="btn-ghost min-h-9 shrink-0 px-2 text-xs" (click)="editNote(note)" [attr.aria-label]="'Editar anotação sobre ' + label(note)">
+                  Editar
+                </button>
+              </aside>
+            }
           }
         </article>
 
@@ -114,10 +138,23 @@ import { AppIcon } from '../../shared/components/icon';
 
       @if (selectionRef(); as ref) {
         <div class="fixed inset-x-0 bottom-20 z-30 px-4 lg:bottom-6 lg:left-64" role="region" aria-label="Versículos selecionados">
-          <div class="card mx-auto flex max-w-xl items-center gap-1 p-2 pl-4 shadow-lg">
-            <p class="min-w-0 flex-1 truncate text-sm font-semibold text-ink" aria-live="polite" data-testid="selection-label">
+          <div class="card mx-auto flex max-w-xl flex-wrap items-center gap-1 p-2 shadow-lg sm:flex-nowrap sm:pl-4">
+            <p class="w-full min-w-0 truncate px-2 pt-1 text-sm font-semibold text-ink sm:w-auto sm:flex-1 sm:p-0" aria-live="polite" data-testid="selection-label">
               {{ feedback() || label(ref) }}
             </p>
+            <button
+              type="button"
+              class="icon-btn"
+              [attr.aria-label]="selectionFavorite() ? 'Remover dos favoritos' : 'Favoritar'"
+              [attr.aria-pressed]="selectionFavorite()"
+              (click)="toggleFavorite()"
+              data-testid="selection-favorite"
+            >
+              <app-icon name="heart" [size]="20" [class]="selectionFavorite() ? 'text-danger [&_svg]:fill-current' : ''" />
+            </button>
+            <button type="button" class="icon-btn" aria-label="Adicionar anotação" (click)="annotate()" data-testid="selection-annotate">
+              <app-icon name="notebook-pen" [size]="20" />
+            </button>
             <button type="button" class="icon-btn" aria-label="Copiar" (click)="copy()">
               <app-icon name="copy" [size]="20" />
             </button>
@@ -146,6 +183,9 @@ export class BibleReaderPage implements OnDestroy {
   private readonly settings = inject(SettingsService);
   private readonly sharing = inject(SharingService);
   private readonly history = inject(ReadingHistoryService);
+  private readonly favorites = inject(FavoritesService);
+  private readonly annotations = inject(AnnotationsService);
+  private readonly dialogs = inject(DialogsService);
   private readonly injector = inject(Injector);
 
   readonly bookId = input.required<string>();
@@ -176,6 +216,49 @@ export class BibleReaderPage implements OnDestroy {
     params: () => ({ bookId: this.bookId(), chapter: this.chapterNumber(), ready: this.install.ready() }),
     loader: ({ params }) => (params.ready ? this.data.getChapter(params.bookId, params.chapter) : Promise.resolve(null)),
   });
+
+  /** Favoritos e anotações do capítulo (marcadores no texto). */
+  private readonly marksResource = resource({
+    params: () => ({
+      bookId: this.bookId(),
+      chapter: this.chapterNumber(),
+      f: this.favorites.changes(),
+      a: this.annotations.changes(),
+      ready: this.install.ready(),
+    }),
+    loader: async ({ params }) => {
+      if (!params.ready) return null;
+      const [favs, notes] = await Promise.all([
+        this.favorites.forChapter(params.bookId, params.chapter),
+        this.annotations.forChapter(params.bookId, params.chapter),
+      ]);
+      return { favs, notes };
+    },
+  });
+
+  protected readonly marks = computed(() => {
+    const value = this.marksResource.value();
+    const verses = this.content.value()?.verses ?? [];
+    const favorites = new Set<number>();
+    const notesAfter = new Map<number, AnnotationRecord[]>();
+    if (!value) return { favorites, notesAfter };
+    for (const f of value.favs) for (const v of verses) if (v.verse >= f.verseStart && v.verse <= f.verseEnd) favorites.add(v.verse);
+    for (const note of value.notes) {
+      // A anotação aparece logo após o último versículo existente do intervalo.
+      const inRange = verses.filter((v) => v.verse >= note.verseStart && v.verse <= note.verseEnd);
+      const anchor = (inRange.at(-1) ?? verses.at(-1))?.verse;
+      if (anchor === undefined) continue;
+      notesAfter.set(anchor, [...(notesAfter.get(anchor) ?? []), note]);
+    }
+    return { favorites, notesAfter };
+  });
+
+  /** A seleção atual é exatamente um favorito? */
+  private readonly selectionFavoriteResource = resource({
+    params: () => ({ ref: this.selectionRef(), f: this.favorites.changes() }),
+    loader: ({ params }) => (params.ref ? this.favorites.isFavorite(params.ref, this.selectedVerses()) : Promise.resolve(false)),
+  });
+  protected readonly selectionFavorite = computed(() => this.selectionFavoriteResource.value() === true);
 
   protected readonly selectionRef = computed(() => {
     const s = this.selStart();
@@ -273,6 +356,43 @@ export class BibleReaderPage implements OnDestroy {
     const outcome = await this.sharing.shareText(text);
     if (outcome === 'copied') this.flash('Compartilhamento indisponível: texto copiado.');
     else if (outcome === 'failed') this.flash('Não foi possível compartilhar.');
+  }
+
+  private selectedVerses() {
+    const ref = this.selectionRef();
+    const c = this.content.value();
+    if (!ref || !c) return [];
+    return c.verses.filter((v) => v.verse >= ref.verseStart && v.verse <= ref.verseEnd);
+  }
+
+  protected async toggleFavorite(): Promise<void> {
+    const ref = this.selectionRef();
+    if (!ref) return;
+    const added = await this.favorites.toggle(ref, this.selectedVerses());
+    this.flash(added ? 'Adicionado aos favoritos' : 'Removido dos favoritos');
+  }
+
+  protected async annotate(): Promise<void> {
+    const ref = this.selectionRef();
+    if (!ref) return;
+    const verses = this.selectedVerses();
+    const range = {
+      bookId: ref.bookId,
+      chapter: ref.chapter,
+      verseStart: verses[0]?.verse ?? ref.verseStart,
+      verseEnd: verses.at(-1)?.verse ?? ref.verseEnd,
+    };
+    // Já existe anotação exatamente neste intervalo: edita a mesma.
+    const existing = this.marksResource.value()?.notes.find((n) => n.verseStart === range.verseStart && n.verseEnd === range.verseEnd);
+    const result = await this.dialogs.annotation({ range, ...(existing ? { annotation: existing } : {}) });
+    if (result === 'saved') {
+      this.clearSelection();
+      this.flash('Anotação salva');
+    }
+  }
+
+  protected async editNote(note: AnnotationRecord): Promise<void> {
+    await this.dialogs.annotation({ range: note, annotation: note });
   }
 
   private selectedText(): string | null {
