@@ -51,6 +51,13 @@ O cenário roda uma vez, no perfil desktop, porque usa um perfil de navegador pr
 * **Atualização dos dados bíblicos** (`bible-importer.spec.ts`): instalar uma nova versão dos dados preserva favoritos, histórico e anotações.
 * **Interrupção:** a instalação retoma de onde parou depois de uma falha de rede, e um arquivo corrompido (hash diferente) é rejeitado.
 
+## Validação no site publicado (biblia.servicosmsc.com.br)
+
+A validação no endereço real, com uma conexão real, revelou duas falhas que os testes locais não pegavam. As duas foram corrigidas e cobertas por testes:
+
+1. **A tela parava de acompanhar o download:** ela só rechecava o cache por 15 s. Numa conexão real, o Service Worker entregou os 71 arquivos de uma vez, depois de cerca de 40 s, e a tela ficou parada em "1 de 71". Agora o acompanhamento continua até terminar (`OfflineService.watchAppShell`), sem prazo máximo. O teste unitário reproduz exatamente esse caso.
+2. **A conferência não funcionava sem internet:** a lista de arquivos vinha do `ngsw.json`, que é sempre buscado na rede. Sem conexão, a tela mostrava "Não foi possível verificar o cache" mesmo com tudo guardado. Agora a última lista obtida fica no IndexedDB (`meta.appShellUrls`) e é usada quando a rede falha. Isso está coberto por teste unitário e pelo roteiro obrigatório, que já tinha falhado de forma intermitente por esse motivo.
+
 ## Limitações conhecidas (comportamento do navegador, não do app)
 
 * **O navegador pode apagar os dados** se faltar espaço e o armazenamento não for persistente. O app pede persistência e informa o estado em *Uso offline*. Se os dados forem apagados, eles são baixados de novo na próxima abertura com internet; os dados pessoais podem ser recuperados por backup.

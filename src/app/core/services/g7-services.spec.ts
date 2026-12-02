@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createTestDb, disposeTestDb, testProviders } from '../../../testing/test-providers';
 import type { AppDb } from '../db/app-db';
+import { APP_DB } from '../db/app-db.token';
 import { META_KEYS } from '../models/meta.model';
 import { CLOCK } from '../utils/clock';
 import { OfflineService } from './offline.service';
@@ -60,10 +61,68 @@ describe('OfflineService: atualizações do app', () => {
     }
   });
 
+  it('acompanha o download do app até o fim, mesmo quando os arquivos chegam só bem depois (caso real)', async () => {
+    const offline = TestBed.inject(OfflineService);
+    // Como no site publicado: "1 de 71" por muito tempo e depois tudo de uma vez.
+    let calls = 0;
+    vi.spyOn(offline, 'checkAppShellCached').mockImplementation(async () => (++calls < 40 ? { cached: 1, total: 71 } : { cached: 71, total: 71 }));
+    const progress: number[] = [];
+    const result = await offline.watchAppShell((p) => progress.push(p.cached), new AbortController().signal, 1);
+    expect(result).toEqual({ cached: 71, total: 71 });
+    expect(progress).toHaveLength(39); // além da janela antiga de 20 verificações
+  });
+
+  it('para de acompanhar quando a tela é fechada (abort)', async () => {
+    const offline = TestBed.inject(OfflineService);
+    vi.spyOn(offline, 'checkAppShellCached').mockResolvedValue({ cached: 1, total: 71 });
+    const controller = new AbortController();
+    expect(await offline.watchAppShell(() => controller.abort(), controller.signal, 1)).toEqual({ cached: 1, total: 71 });
+  });
+
   it('estado irrecuperável também oferece recarregar', () => {
     const offline = TestBed.inject(OfflineService);
     unrecoverable.next({ type: 'UNRECOVERABLE_STATE', reason: 'arquivos removidos' });
     expect(offline.updateReady()).toBe(true);
+  });
+});
+
+describe('OfflineService: conferência do cache sem internet', () => {
+  let db: AppDb;
+  beforeEach(() => {
+    db = createTestDb();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SwUpdate, useValue: { isEnabled: true, versionUpdates: new Subject(), unrecoverable: new Subject(), checkForUpdate: vi.fn().mockResolvedValue(false) } },
+        { provide: APP_DB, useValue: db },
+      ],
+    });
+  });
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    TestBed.resetTestingModule();
+    await disposeTestDb(db);
+  });
+
+  it('usa a última lista de arquivos guardada quando o ngsw.json não pode ser baixado', async () => {
+    const urls = ['/main.js', '/styles.css', '/index.html'];
+    vi.stubGlobal('caches', { match: vi.fn(async () => new Response('')) });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ assetGroups: [{ installMode: 'prefetch', urls }] }))));
+    const offline = TestBed.inject(OfflineService);
+    expect(await offline.checkAppShellCached()).toEqual({ cached: 3, total: 3 });
+    await new Promise((r) => setTimeout(r, 20)); // gravação da lista em segundo plano
+    expect((await db.meta.get(META_KEYS.appShellUrls))?.value).toEqual(urls);
+
+    // Sem internet: o ngsw.json falha (rede ou resposta de erro), mas a conferência continua.
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    expect(await offline.checkAppShellCached()).toEqual({ cached: 3, total: 3 });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('offline', { status: 504 })));
+    expect(await offline.checkAppShellCached()).toEqual({ cached: 3, total: 3 });
+  });
+
+  it('sem lista guardada e sem internet: não afirma que está pronto', async () => {
+    vi.stubGlobal('caches', { match: vi.fn(async () => new Response('')) });
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    expect(await TestBed.inject(OfflineService).checkAppShellCached()).toBeNull();
   });
 });
 

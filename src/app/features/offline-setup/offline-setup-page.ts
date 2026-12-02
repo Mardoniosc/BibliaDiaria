@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { BibleInstallService } from '../../core/services/bible-install.service';
@@ -168,6 +168,7 @@ export class OfflineSetupPage {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.watching?.abort());
     void this.refresh();
     // Reavalia quando o SW passa a controlar a página ou a instalação termina.
     effect(() => {
@@ -186,15 +187,19 @@ export class OfflineSetupPage {
     return e ? formatBytes(e.usage) : '—';
   }
 
+  /** Só a verificação mais recente continua acompanhando o download. */
+  private watching: AbortController | null = null;
+
   protected async refresh(): Promise<void> {
+    this.watching?.abort();
+    const controller = (this.watching = new AbortController());
     await this.storage.refresh();
-    let result = await this.offline.checkAppShellCached();
-    // O Service Worker baixa os arquivos em segundo plano logo após registrar.
-    for (let i = 0; i < 20 && result && result.cached < result.total; i++) {
-      this.shell.set(result);
-      await new Promise((r) => setTimeout(r, 750));
-      result = await this.offline.checkAppShellCached();
-    }
+    // O Service Worker baixa os arquivos em segundo plano; numa conexão real
+    // (≈7 MB no primeiro acesso, junto com a Bíblia) isso pode levar minutos.
+    // Acompanha até terminar, enquanto a tela estiver aberta.
+    const result = await this.offline.watchAppShell((p) => this.shell.set(p), controller.signal);
+    if (controller.signal.aborted) return;
     this.shell.set(result);
+    void this.storage.refresh();
   }
 }

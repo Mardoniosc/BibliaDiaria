@@ -18,6 +18,8 @@ export const META_KEYS = {
   searchIndex: 'searchIndex',
   /** Data (YYYY-MM-DD) do último lembrete diário exibido (também gravada pelo Service Worker). */
   lastReminder: 'lastReminder',
+  /** Última lista de arquivos pré-carregados pelo Service Worker (para conferir o cache sem internet). */
+  appShellUrls: 'appShellUrls',
 } as const;
 
 /** Resumo do índice de busca (gravado só depois de concluído). */

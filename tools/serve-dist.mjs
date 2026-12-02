@@ -14,6 +14,8 @@
  * <meta name="bd-build" content="<nome>"> e o ngsw.json com o hash SHA-1
  * correspondente —, simulando uma publicação real apenas para aquele
  * navegador de teste (sem afetar os demais testes em paralelo).
+ * O cookie "bd-e2e-slow=<ms>" atrasa os arquivos do app (js, css, fontes,
+ * ícones), simulando uma conexão real lenta.
  */
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
@@ -62,6 +64,13 @@ function e2eRelease(req) {
   return m ? m[1] : null;
 }
 
+/** Atraso (ms) pedido pelo teste para os arquivos do app, ou 0. */
+function e2eSlow(req) {
+  if (!E2E_HOOKS) return 0;
+  const m = /(?:^|;\s*)bd-e2e-slow=(\d{1,4})/.exec(req.headers.cookie ?? '');
+  return m ? Math.min(Number(m[1]), 5000) : 0;
+}
+
 function releasedIndex(name) {
   return readFileSync(join(root, 'index.html'), 'utf8').replace('</head>', `<meta name="bd-build" content="${name}"></head>`);
 }
@@ -78,6 +87,17 @@ if (!existsSync(join(root, 'index.html'))) {
 }
 
 createServer((req, res) => {
+  const slow = e2eSlow(req);
+  if (slow && /\.(js|css|woff2?|png|svg)$/.test(new URL(req.url ?? '/', 'http://localhost').pathname)) {
+    setTimeout(() => handle(req, res), slow);
+    return;
+  }
+  handle(req, res);
+}).listen(port, () => {
+  console.log(`Bíblia Diária (produção) em http://localhost:${port}`);
+});
+
+function handle(req, res) {
   const url = new URL(req.url ?? '/', 'http://localhost');
   let pathname = decodeURIComponent(url.pathname);
   let file = normalize(join(root, pathname));
@@ -118,6 +138,4 @@ createServer((req, res) => {
   const body = createReadStream(file);
   if (enc) body.pipe(enc.stream()).pipe(res);
   else body.pipe(res);
-}).listen(port, () => {
-  console.log(`Bíblia Diária (produção) em http://localhost:${port}`);
-});
+}

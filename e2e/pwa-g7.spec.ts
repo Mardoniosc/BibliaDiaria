@@ -21,6 +21,22 @@ test.describe('PWA: atualização, cache e instalação (G7)', () => {
     await expect(page.getByText('Alimente sua fé diariamente.')).toBeVisible();
   });
 
+  test('conexão lenta: a tela acompanha o download do app até "pronto para uso offline"', async ({ page, context, baseURL }) => {
+    test.setTimeout(240_000);
+    // Cada arquivo do app demora 1,5 s (conexão lenta). O congelamento visto no site publicado
+    // (arquivos chegando só depois que a tela parou de conferir) é coberto no teste unitário de
+    // OfflineService.watchAppShell; aqui se confere o fluxo completo numa rede lenta.
+    await context.addCookies([{ name: 'bd-e2e-slow', value: '1500', url: baseURL! }]);
+    const t0 = Date.now();
+    await page.goto('/offline');
+    await expect(page.getByTestId('check-shell')).toHaveAttribute('data-state', 'pending', { timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: 'Aplicativo pronto para uso offline!' })).toBeVisible({ timeout: 200_000 });
+    await expect(page.getByTestId('check-shell')).toHaveAttribute('data-state', 'ok');
+    const seconds = Math.round((Date.now() - t0) / 1000);
+    test.info().annotations.push({ type: 'duração', description: `${seconds} s até ficar pronto` });
+    expect(seconds).toBeGreaterThan(15); // o cenário realmente excede a janela antiga de 15 s
+  });
+
   test('Ajustes: verificar atualizações e orientação de instalação', async ({ page }) => {
     await page.goto('/');
     await waitForAppShellCached(page);

@@ -183,7 +183,8 @@ test.describe('Offline após fechar o navegador (roteiro obrigatório)', () => {
       await expect(page.getByTestId('favorite-item')).toContainText('Salmos 22:1');
 
       await page.goto('/offline');
-      await expect(page.getByRole('heading', { name: 'Aplicativo pronto para uso offline!' })).toBeVisible();
+      // Reconfere os 71 arquivos no cache e o armazenamento: sob carga pode passar de 10 s.
+      await expect(page.getByRole('heading', { name: 'Aplicativo pronto para uso offline!' })).toBeVisible({ timeout: 30_000 });
       await context.close();
     } finally {
       // Fecha o navegador antes de apagar o perfil (no Windows, arquivos abertos impedem a remoção)
